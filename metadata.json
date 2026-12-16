@@ -1,0 +1,6 @@
+{
+  "name": "ROBOCARTES: MISI MEMBURU PERMATA",
+  "description": "Permainan pengembaraan 3D interaktif Matematik Tingkatan 2 Bab 7 (Koordinat SK 7.1.1 hingga 7.1.4) dengan kawalan robot masa nyata, kutipan mata, halangan laser, dan laluan terbeza Gangsa, Perak & Emas.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

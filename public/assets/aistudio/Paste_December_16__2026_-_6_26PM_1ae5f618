@@ -1,0 +1,1930 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ROBOCARTES: MISI MEMBURU PERMATA | Matematik Tingkatan 2</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: linear-gradient(135deg, #fdf2f8 0%, #eff6ff 50%, #f0fdf4 100%);
+            color: #334155;
+            overflow-x: hidden;
+        }
+        h1, h2, h3, .font-cartoon {
+            font-family: 'Fredoka', sans-serif;
+        }
+        /* 3D Flashcard Flip */
+        .perspective-1000 { perspective: 1000px; }
+        .transform-style-3d {
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1);
+        }
+        .backface-hidden { backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+        .is-flipped { transform: rotateY(180deg); }
+
+        /* Pastel 3D Buttons */
+        .btn-pastel-sky {
+            background-color: #7dd3fc; color: #0c4a6e;
+            box-shadow: 0 5px 0 #0284c7; transition: all 0.1s ease;
+        }
+        .btn-pastel-sky:active { transform: translateY(4px); box-shadow: 0 1px 0 #0284c7; }
+
+        .btn-pastel-mint {
+            background-color: #6ee7b7; color: #064e3b;
+            box-shadow: 0 5px 0 #059669; transition: all 0.1s ease;
+        }
+        .btn-pastel-mint:active { transform: translateY(4px); box-shadow: 0 1px 0 #059669; }
+
+        .btn-pastel-pink {
+            background-color: #f9a8d4; color: #831843;
+            box-shadow: 0 5px 0 #db2777; transition: all 0.1s ease;
+        }
+        .btn-pastel-pink:active { transform: translateY(4px); box-shadow: 0 1px 0 #db2777; }
+
+        .btn-pastel-amber {
+            background-color: #fcd34d; color: #78350f;
+            box-shadow: 0 5px 0 #d97706; transition: all 0.1s ease;
+        }
+        .btn-pastel-amber:active { transform: translateY(4px); box-shadow: 0 1px 0 #d97706; }
+
+        #canvas-container canvas {
+            border-radius: 1.5rem;
+            display: block;
+            width: 100% !important;
+            height: 100% !important;
+        }
+        @keyframes popBounce {
+            0% { transform: scale(0.75); opacity: 0; }
+            70% { transform: scale(1.04); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popBounce 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+        }
+        .animate-shake {
+            animation: shake 0.3s ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-white/85 border-b-2 border-pink-100 sticky top-0 z-40 backdrop-blur-md shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-pink-300 via-purple-300 to-sky-300 flex items-center justify-center text-slate-800 font-cartoon font-bold text-xl shadow">
+                    3D
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-xl font-bold text-slate-800 leading-none tracking-tight">ROBOCARTES: MISI MEMBURU PERMATA</h1>
+                    <p class="text-xs text-purple-600 font-semibold mt-0.5">Matematik Tingkatan 2 • Bab 7 (SK 7.1.1 – 7.1.3)</p>
+                </div>
+            </div>
+
+            <!-- Controls -->
+            <div class="flex flex-wrap items-center gap-2">
+                <button id="bgm-toggle" onclick="toggleAudio()" class="px-3 py-2 rounded-2xl bg-amber-100 hover:bg-amber-200 border-2 border-amber-300 text-amber-900 font-cartoon font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition" title="Muzik Latar & Kesan Bunyi">
+                    <span id="audio-icon">🔇</span> <span id="audio-label" class="hidden sm:inline">Muzik: OFF</span>
+                </button>
+
+                <button onclick="openSheetModal()" class="px-3 py-2 rounded-2xl bg-emerald-100 hover:bg-emerald-200 border-2 border-emerald-300 text-emerald-900 font-cartoon font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition" title="Tetapan Guru (Sheet & Video)">
+                    ⚙️ <span class="hidden sm:inline">Tetapan Guru</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- STUDENT INFO & PATH PROGRESS BAR -->
+    <div id="student-topbar" class="hidden max-w-6xl w-full mx-auto px-4 pt-4">
+        <div class="bg-white/95 border-2 border-sky-200 rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+            <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-semibold text-slate-700">
+                <span>🎒 Murid:</span>
+                <span id="student-badge" class="px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 font-bold">-</span>
+                <span id="tier-badge" class="px-3 py-0.5 rounded-full font-cartoon font-bold text-xs border">-</span>
+            </div>
+
+            <!-- Stepper Indicator -->
+            <div class="flex items-center gap-1.5 text-xs font-cartoon font-bold">
+                <span id="step-pill-1" class="px-2.5 py-1 rounded-xl bg-purple-500 text-white">1. Persediaan</span>
+                <span class="text-slate-400">➔</span>
+                <span id="step-pill-2" class="px-2.5 py-1 rounded-xl bg-slate-100 text-slate-500">2. Aktiviti 1</span>
+                <span class="text-slate-400">➔</span>
+                <span id="step-pill-3" class="px-2.5 py-1 rounded-xl bg-slate-100 text-slate-500">3. Misi 3D (10 Soalan)</span>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <span id="sheet-status-pill" class="hidden md:inline-block text-xs px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold">
+                    🟢 Sheet Aktif
+                </span>
+                <button onclick="playClick(); logoutStudent()" class="px-2.5 py-1 rounded-xl bg-rose-100 hover:bg-rose-200 border border-rose-300 text-rose-700 font-cartoon font-bold text-xs transition" title="Log keluar profil murid semasa">
+                    🚪 Log Out
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-grow max-w-6xl w-full mx-auto px-4 py-6">
+
+        <!-- ========================================================= -->
+        <!-- STAGE 0: LOG MASUK & PEMILIHAN TAHAP (GANGSA/PERAK/EMAS)  -->
+        <!-- ========================================================= -->
+        <section id="stage-login" class="max-w-3xl mx-auto bg-white/95 border-4 border-purple-200 rounded-3xl p-6 sm:p-8 shadow-xl animate-pop space-y-6">
+            <div class="text-center space-y-2">
+                <span class="inline-block px-3.5 py-1 rounded-full bg-purple-100 text-purple-700 border border-purple-300 text-xs font-bold uppercase tracking-wider">
+                    🚀 Pendaftaran Misi Terbeza
+                </span>
+                <h2 class="text-2xl sm:text-3xl font-bold text-slate-800">ROBOCARTES: MISI MEMBURU PERMATA</h2>
+                <p class="text-slate-600 text-sm">Isi nama, kelas, dan pilih tahap laluan yang ditetapkan oleh guru anda.</p>
+            </div>
+
+            <div class="grid sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Nama Penuh Murid *</label>
+                    <input id="login-name" type="text" placeholder="Contoh: Nurul Aina binti Zulkifli" class="w-full px-4 py-3 rounded-2xl border-2 border-purple-200 focus:border-purple-500 outline-none text-sm font-semibold">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Kelas *</label>
+                    <input id="login-class" type="text" placeholder="Contoh: 2 Bestari" class="w-full px-4 py-3 rounded-2xl border-2 border-purple-200 focus:border-purple-500 outline-none text-sm font-semibold">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-2.5 text-center">Pilih Tahap Laluan Pembelajaran Anda *</label>
+                <div class="grid sm:grid-cols-3 gap-4">
+                    <!-- GANGSA -->
+                    <div id="card-tier-gangsa" onclick="selectTier('gangsa')" class="cursor-pointer rounded-3xl border-3 border-amber-300 bg-gradient-to-b from-orange-50 to-amber-100/70 p-4 text-center transition hover:shadow-md">
+                        <div class="text-4xl mb-1">🥉</div>
+                        <h3 class="font-cartoon font-bold text-lg text-amber-900">Tahap Gangsa</h3>
+                        <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-200/80 text-amber-900 text-[11px] font-bold mb-2">Aras Asas</span>
+                        <ul class="text-left text-xs text-amber-950 space-y-1 bg-white/70 p-2.5 rounded-2xl">
+                            <li>🎬 1. Tonton Video Recap</li>
+                            <li>🧩 2. Aktiviti 1 (6 Latihan Asas)</li>
+                            <li>🎮 3. 10 Soalan Aras Mudah</li>
+                        </ul>
+                    </div>
+
+                    <!-- PERAK -->
+                    <div id="card-tier-perak" onclick="selectTier('perak')" class="cursor-pointer rounded-3xl border-3 border-slate-300 bg-gradient-to-b from-slate-50 to-sky-100/70 p-4 text-center transition hover:shadow-md">
+                        <div class="text-4xl mb-1">🥈</div>
+                        <h3 class="font-cartoon font-bold text-lg text-slate-800">Tahap Perak</h3>
+                        <span class="inline-block px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-800 text-[11px] font-bold mb-2">Aras Sederhana</span>
+                        <ul class="text-left text-xs text-slate-800 space-y-1 bg-white/70 p-2.5 rounded-2xl">
+                            <li>🗂️ 1. Baca Kad Imbasan</li>
+                            <li>📐 2. Aktiviti 1 (3 Segi Tiga)</li>
+                            <li>🎮 3. 10 Soalan Aras Sederhana</li>
+                        </ul>
+                    </div>
+
+                    <!-- EMAS -->
+                    <div id="card-tier-emas" onclick="selectTier('emas')" class="cursor-pointer rounded-3xl border-3 border-yellow-400 bg-gradient-to-b from-yellow-50 to-amber-100 p-4 text-center transition hover:shadow-md">
+                        <div class="text-4xl mb-1">🥇</div>
+                        <h3 class="font-cartoon font-bold text-lg text-yellow-900">Tahap Emas</h3>
+                        <span class="inline-block px-2.5 py-0.5 rounded-full bg-yellow-300 text-yellow-950 text-[11px] font-bold mb-2">Aras Tinggi (KBAT)</span>
+                        <ul class="text-left text-xs text-yellow-950 space-y-1 bg-white/70 p-2.5 rounded-2xl">
+                            <li>⚡ 1. Terus Cabaran (Tanpa Nota)</li>
+                            <li>🔍 2. Aktiviti 1 (4 Kajian Ralat)</li>
+                            <li>🏆 3. 10 Soalan Aras Tinggi</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <p id="login-error" class="hidden text-center text-xs font-bold text-rose-600 bg-rose-50 py-2 rounded-xl border border-rose-200">
+                ⚠️ Sila masukkan Nama Penuh, Kelas, dan pilih salah satu Tahap (Gangsa, Perak atau Emas).
+            </p>
+
+            <button onclick="startStudentSession()" class="w-full py-4 rounded-2xl btn-pastel-mint font-cartoon font-bold text-base sm:text-lg">
+                Mula Laluan Pembelajaran Saya 🚀
+            </button>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- STAGE 1A: GANGSA - VIDEO RECAP (7.1.1 - 7.1.3)            -->
+        <!-- ========================================================= -->
+        <section id="stage-gangsa-video" class="hidden max-w-4xl mx-auto space-y-6 animate-pop">
+            <div class="text-center max-w-2xl mx-auto">
+                <span class="inline-block px-3.5 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-xs font-bold uppercase tracking-wider mb-2">
+                    🥉 Laluan Gangsa • Langkah 1 daripada 3
+                </span>
+                <h2 class="text-2xl sm:text-3xl font-bold text-slate-800">Video Recap: Jarak dalam Sistem Koordinat Cartes</h2>
+                <p class="text-slate-600 text-sm mt-1">Tonton ulang kaji ringkas SK 7.1.1 hingga 7.1.3 sebelum memulakan Aktiviti 1.</p>
+            </div>
+
+            <div class="bg-white border-4 border-amber-200 rounded-3xl p-4 sm:p-6 shadow-xl space-y-4">
+                <div id="youtube-embed-wrapper" class="hidden aspect-video w-full rounded-2xl overflow-hidden bg-slate-900">
+                    <iframe id="youtube-iframe" class="w-full h-full" src="" title="Video Recap Koordinat" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                </div>
+
+                <!-- Built-in Animated Visual Recap Slides (Clean HTML, No Raw LaTeX) -->
+                <div id="builtin-video-recap" class="bg-gradient-to-br from-sky-50 via-purple-50 to-pink-50 border-2 border-sky-200 rounded-2xl p-6 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <span class="px-3 py-1 rounded-full bg-sky-500 text-white text-xs font-bold">🎬 Tayangan Ulang Kaji Pantas</span>
+                        <span id="recap-slide-num" class="text-xs font-bold text-purple-700">Bahagian 1 / 3</span>
+                    </div>
+
+                    <div id="recap-slide-content" class="min-h-[210px] flex flex-col justify-center bg-white/95 rounded-2xl p-5 border border-purple-100 shadow-sm space-y-3">
+                        <!-- Injected via JS -->
+                    </div>
+
+                    <div class="flex justify-between items-center pt-2">
+                        <button onclick="playClick(); prevRecapSlide()" class="px-4 py-2 rounded-xl bg-white border-2 border-slate-200 text-slate-700 font-cartoon font-bold text-xs hover:bg-slate-50">
+                            ⬅ Sebelum
+                        </button>
+                        <div class="flex gap-1.5">
+                            <span id="dot-0" class="w-2.5 h-2.5 rounded-full bg-purple-500"></span>
+                            <span id="dot-1" class="w-2.5 h-2.5 rounded-full bg-slate-300"></span>
+                            <span id="dot-2" class="w-2.5 h-2.5 rounded-full bg-slate-300"></span>
+                        </div>
+                        <button onclick="playClick(); nextRecapSlide()" class="px-4 py-2 rounded-xl bg-purple-100 border-2 border-purple-300 text-purple-800 font-cartoon font-bold text-xs hover:bg-purple-200">
+                            Seterusnya ➡
+                        </button>
+                    </div>
+                </div>
+
+                <div class="pt-2 text-center">
+                    <button onclick="playClick(); goToActivity1()" class="w-full sm:w-auto px-8 py-3.5 rounded-2xl btn-pastel-mint font-cartoon font-bold text-base">
+                        Saya Sudah Faham! Teruskan ke Aktiviti 1 ➔
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- STAGE 1B: PERAK - FLASHCARD RECAP (7.1.1 - 7.1.3)         -->
+        <!-- ========================================================= -->
+        <section id="stage-perak-recap" class="hidden space-y-6 animate-pop">
+            <div class="text-center max-w-2xl mx-auto">
+                <span class="inline-block px-3.5 py-1 rounded-full bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold uppercase tracking-wider mb-2">
+                    🥈 Laluan Perak • Langkah 1 daripada 3
+                </span>
+                <h2 class="text-2xl sm:text-3xl font-bold text-slate-800">Kad Imbasan: Jarak dalam Sistem Koordinat Cartes</h2>
+                <p class="text-slate-600 text-sm mt-1">Klik pada kad untuk melihat jawapan!</p>
+            </div>
+
+            <div class="flex flex-wrap justify-center gap-2">
+                <button onclick="playClick(); filterCards('all')" id="filter-all" class="filter-btn px-4 py-1.5 rounded-full text-xs font-bold bg-purple-500 text-white shadow-sm">Semua (6 Kad)</button>
+                <button onclick="playClick(); filterCards('7.1.1')" id="filter-7.1.1" class="filter-btn px-4 py-1.5 rounded-full text-xs font-bold bg-white border border-sky-200 text-sky-700 hover:bg-sky-50">7.1.1 Maksud Jarak</button>
+                <button onclick="playClick(); filterCards('7.1.2')" id="filter-7.1.2" class="filter-btn px-4 py-1.5 rounded-full text-xs font-bold bg-white border border-purple-200 text-purple-700 hover:bg-purple-50">7.1.2 Rumus Jarak</button>
+                <button onclick="playClick(); filterCards('7.1.3')" id="filter-7.1.3" class="filter-btn px-4 py-1.5 rounded-full text-xs font-bold bg-white border border-emerald-200 text-emerald-700 hover:bg-emerald-50">7.1.3 Menentukan Jarak</button>
+            </div>
+
+            <div id="flashcard-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+
+            <div class="bg-gradient-to-r from-slate-100 via-sky-100 to-purple-100 border-2 border-sky-300 rounded-3xl p-6 text-center mt-6 shadow-sm">
+                <h3 class="text-xl font-bold text-slate-800 mb-2">Sudah selesai membaca semua Kad Imbasan?</h3>
+                <p class="text-slate-600 text-sm mb-4">Mari lengkapkan <strong>Aktiviti 1 (5–10 Minit)</strong> sebelum menyahut 10 cabaran Aras Sederhana.</p>
+                <button onclick="playClick(); goToActivity1()" class="px-8 py-3.5 rounded-2xl btn-pastel-sky font-cartoon font-bold text-base">
+                    Teruskan ke Aktiviti 1 ➔
+                </button>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- STAGE 2: AKTIVITI 1 (5-10 MINIT KHUSUS MENGIKUT TAHAP)    -->
+        <!-- ========================================================= -->
+        <section id="stage-activity1" class="hidden max-w-4xl mx-auto space-y-6 animate-pop">
+            <div class="bg-white border-4 border-purple-200 rounded-3xl p-6 sm:p-8 shadow-xl space-y-6">
+                <div class="text-center space-y-1">
+                    <span id="act1-badge" class="inline-block px-3.5 py-1 rounded-full bg-purple-100 text-purple-700 border border-purple-300 text-xs font-bold uppercase">
+                        🧩 Aktiviti 1 • Pemanas Badan (5–10 Minit)
+                    </span>
+                    <h2 id="act1-title" class="text-2xl font-bold text-slate-800">Tajuk Aktiviti 1</h2>
+                    <p id="act1-subtitle" class="text-slate-600 text-sm">Arahan aktiviti</p>
+                </div>
+
+                <!-- Dynamic Container for Gangsa / Perak / Emas Activity 1 -->
+                <div id="act1-body" class="space-y-4"></div>
+
+                <div id="act1-feedback" class="hidden rounded-2xl p-4 text-sm font-semibold"></div>
+
+                <div class="flex flex-wrap justify-between items-center gap-3 pt-2">
+                    <button id="act1-back-btn" onclick="playClick(); backToPrep()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-cartoon font-bold text-xs">
+                        ⬅ Kembali ke Nota/Video
+                    </button>
+                    <button id="act1-check-btn" onclick="checkActivity1()" class="px-6 py-3 rounded-2xl btn-pastel-amber font-cartoon font-bold text-sm sm:text-base">
+                        Semak Semua Jawapan Aktiviti 1 ✓
+                    </button>
+                    <button id="act1-start-game-btn" onclick="playClick(); start3DGame()" class="hidden w-full sm:w-auto px-8 py-3.5 rounded-2xl btn-pastel-mint font-cartoon font-bold text-base">
+                        Buka Kunci & Mula 10 Misi 3D 🚀
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- STAGE 3: 3D PASTEL CARTOON GAME (10 SOALAN KHUSUS ARAS)   -->
+        <!-- ========================================================= -->
+        <section id="section-game" class="hidden">
+            <div class="grid lg:grid-cols-12 gap-6 items-start">
+                
+                <!-- Left Column: 3D Cartoon Viewport (7 cols) -->
+                <div class="lg:col-span-7 space-y-3">
+                    <div class="relative w-full h-[410px] sm:h-[500px] bg-sky-50 rounded-3xl border-4 border-white shadow-xl overflow-hidden" id="canvas-container">
+                        <!-- HUD Overlay inside 3D Canvas (Gamification: Score, Combo, Battery Lives) -->
+                        <div class="absolute top-3 left-3 right-3 flex flex-wrap justify-between items-center gap-2 pointer-events-none z-10">
+                            <div class="flex items-center gap-2">
+                                <div class="bg-white/95 backdrop-blur-md px-3.5 py-1.5 rounded-2xl border-2 border-amber-200 flex items-center gap-1.5 shadow-sm">
+                                    <span class="text-amber-500 text-base">⭐</span>
+                                    <span class="font-cartoon font-bold text-slate-800 text-xs sm:text-sm">Skor: <span id="score-display" class="text-amber-600">0</span></span>
+                                </div>
+                                <div id="combo-badge" class="hidden bg-orange-100/95 backdrop-blur-md px-3 py-1.5 rounded-2xl border-2 border-orange-300 shadow-sm">
+                                    <span class="font-cartoon font-bold text-orange-700 text-xs">🔥 Kombo x<span id="combo-count">2</span></span>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-2">
+                                <div class="bg-white/95 backdrop-blur-md px-3 py-1.5 rounded-2xl border-2 border-rose-200 shadow-sm text-xs sm:text-sm font-cartoon font-bold text-rose-600" title="Tenaga RoboCartes">
+                                    <span id="lives-display">🔋🔋🔋</span>
+                                </div>
+                                <div class="bg-white/95 backdrop-blur-md px-3.5 py-1.5 rounded-2xl border-2 border-purple-200 shadow-sm">
+                                    <span class="font-cartoon font-bold text-purple-700 text-xs sm:text-sm">Misi <span id="level-display">1</span> / 10</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Legend Overlay Bottom -->
+                        <div class="absolute bottom-3 left-3 right-3 flex flex-wrap justify-between items-center gap-2 bg-white/90 backdrop-blur-md px-4 py-2 rounded-2xl border-2 border-sky-100 text-xs pointer-events-none z-10 shadow-sm">
+                            <div class="flex items-center gap-3 font-semibold text-slate-700">
+                                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-sky-400 inline-block border border-sky-600"></span> RoboCartes (A)</span>
+                                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-pink-400 inline-block border border-pink-600"></span> Permata (B)</span>
+                                <span class="text-rose-500 font-bold">― Paksi-x</span>
+                                <span class="text-blue-500 font-bold">― Paksi-y</span>
+                            </div>
+                            <span class="text-slate-500">Seret untuk pusing 3D 🔄</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Mission Control & Question Panel (5 cols) -->
+                <div id="question-panel" class="lg:col-span-5 bg-white/95 border-4 border-pink-100 rounded-3xl p-6 shadow-xl space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-1.5">
+                            <span id="difficulty-badge" class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold">
+                                🟢 Aras Mudah
+                            </span>
+                            <span id="question-badge" class="px-3 py-1 rounded-full bg-purple-100 text-purple-700 border border-purple-300 text-xs font-bold">
+                                SK 7.1.1
+                            </span>
+                        </div>
+                        <button onclick="playClick(); resetCamera()" class="text-xs font-semibold text-sky-600 hover:text-sky-800 underline">
+                            Reset Kamera 3D
+                        </button>
+                    </div>
+
+                    <div>
+                        <h3 id="question-title" class="text-xl font-bold text-slate-800 mb-1.5">Misi 1</h3>
+                        <p id="question-desc" class="text-slate-600 text-sm leading-relaxed"></p>
+                    </div>
+
+                    <!-- Coordinate Visual Box -->
+                    <div class="bg-gradient-to-r from-sky-50 to-pink-50 rounded-2xl p-3.5 border-2 border-sky-100 flex items-center justify-around text-center">
+                        <div>
+                            <div class="text-xs font-bold text-sky-700 mb-0.5">🤖 RoboCartes (Titik A)</div>
+                            <div id="coord-a" class="font-cartoon font-bold text-lg sm:text-xl text-sky-600">(0, 0)</div>
+                        </div>
+                        <div class="text-purple-400 font-bold text-xl">➔</div>
+                        <div>
+                            <div class="text-xs font-bold text-pink-700 mb-0.5">💎 Permata (Titik B)</div>
+                            <div id="coord-b" class="font-cartoon font-bold text-lg sm:text-xl text-pink-600">(0, 0)</div>
+                        </div>
+                    </div>
+
+                    <!-- Hint Button & Box (Hidden for Emas Challenge Mode) -->
+                    <div id="hint-wrapper" class="space-y-2">
+                        <button id="hint-btn" onclick="toggleHint()" class="w-full py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border-2 border-amber-300 text-amber-800 font-cartoon font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition">
+                            💡 Perlukan Hint / Petunjuk? Klik Sini
+                        </button>
+                        <div id="hint-box" class="hidden rounded-2xl p-3.5 bg-amber-50/95 border-2 border-amber-200 text-amber-900 text-xs leading-relaxed">
+                            <span class="font-bold block mb-1">💡 Petunjuk Langkah Penyelesaian:</span>
+                            <p id="hint-text"></p>
+                        </div>
+                    </div>
+
+                    <!-- Shuffled Answer Options -->
+                    <div id="options-container" class="grid grid-cols-2 gap-3"></div>
+
+                    <!-- Feedback Box -->
+                    <div id="feedback-box" class="hidden rounded-2xl p-4 text-sm">
+                        <p id="feedback-text" class="font-bold mb-1"></p>
+                        <p id="feedback-explanation" class="text-xs opacity-90 leading-relaxed"></p>
+                    </div>
+
+                    <!-- Action Buttons After Wrong Answer (Retry or Next) -->
+                    <div id="wrong-action-group" class="hidden grid grid-cols-2 gap-3">
+                        <button id="retry-btn" onclick="playClick(); retryQuestion()" class="w-full py-3 rounded-2xl btn-pastel-amber font-cartoon font-bold text-sm sm:text-base">
+                            🔄 Cuba Lagi
+                        </button>
+                        <button id="next-btn" onclick="playClick(); nextQuestion()" class="w-full py-3 rounded-2xl btn-pastel-sky font-cartoon font-bold text-sm sm:text-base">
+                            Seterusnya ➔
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ========================================== -->
+    <!-- POP-UP MODAL: TAHNIAH (BERJAYA JAWAB)      -->
+    <!-- ========================================== -->
+    <div id="congrats-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white border-4 border-emerald-300 rounded-3xl max-w-md w-full p-6 text-center shadow-2xl animate-pop space-y-4">
+            <div class="w-20 h-20 mx-auto rounded-full bg-emerald-100 border-4 border-emerald-300 flex items-center justify-center text-4xl shadow-inner">
+                💎
+            </div>
+            <div>
+                <span id="modal-points-badge" class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">+100 Markah!</span>
+                <h3 class="text-2xl sm:text-3xl font-bold text-emerald-700 mt-2">Permata Berjaya Dirampas!</h3>
+            </div>
+            <p id="modal-explanation" class="text-slate-600 text-sm bg-emerald-50/80 p-3.5 rounded-2xl border border-emerald-200 leading-relaxed"></p>
+            <button onclick="playClick(); closeCongratsModal()" class="w-full py-3.5 rounded-2xl btn-pastel-mint font-cartoon font-bold text-base">
+                Teruskan Misi 🚀
+            </button>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL: TETAPAN GURU (GOOGLE SHEET & VIDEO) -->
+    <!-- ========================================== -->
+    <div id="sheet-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white border-4 border-emerald-200 rounded-3xl max-w-lg w-full p-6 shadow-2xl animate-pop space-y-4 my-8">
+            <div class="flex justify-between items-center">
+                <h3 class="text-xl font-bold text-slate-800">⚙️ Tetapan Guru (Sheet & Video Gangsa)</h3>
+                <button onclick="closeSheetModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+            </div>
+            
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">1. URL Web App Google Apps Script (Rekod Markah)</label>
+                <input id="input-sheet-url" type="url" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-emerald-200 focus:border-emerald-400 outline-none text-xs">
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">2. Pautan Video YouTube Recap (Untuk Kumpulan Gangsa - Pilihan)</label>
+                <input id="input-video-url" type="url" placeholder="Contoh: https://www.youtube.com/watch?v=..." class="w-full px-3.5 py-2.5 rounded-xl border-2 border-amber-200 focus:border-amber-400 outline-none text-xs">
+                <p class="text-[11px] text-slate-500 mt-1">Jika dibiarkan kosong, sistem akan memaparkan Tayangan Ulang Kaji Visual terbina dalam secara automatik.</p>
+            </div>
+
+            <details class="bg-slate-50 border border-slate-200 rounded-2xl p-3 text-xs text-slate-600">
+                <summary class="font-bold text-emerald-700 cursor-pointer">Lihat Kod Apps Script Google Sheet (Klik Sini)</summary>
+                <pre class="mt-2 p-2.5 bg-slate-900 text-emerald-300 rounded-xl overflow-x-auto text-[11px] leading-normal">function doPost(e) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var data = JSON.parse(e.postData.contents);
+  sheet.appendRow([
+    new Date(),
+    data.nama,
+    data.kelas,
+    data.tahap,
+    data.markah,
+    data.soalanBetul + "/" + data.jumlahSoalan
+  ]);
+  return ContentService.createTextOutput("Berjaya");
+}</pre>
+            </details>
+
+            <div class="flex gap-2">
+                <button onclick="saveTeacherSettings()" class="flex-1 py-3 rounded-2xl btn-pastel-mint font-cartoon font-bold text-sm">
+                    Simpan Tetapan ✓
+                </button>
+                <button onclick="exportLocalCSV()" class="px-4 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-cartoon font-bold text-xs" title="Muat turun rekod CSV">
+                    ⬇ CSV
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 0. WEB AUDIO API (BGM & SOUND EFFECTS)
+        // ==========================================
+        let audioCtx = null;
+        let audioEnabled = false;
+        let bgmInterval = null;
+        let bgmStep = 0;
+
+        function initAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function toggleAudio() {
+            initAudio();
+            audioEnabled = !audioEnabled;
+            const icon = document.getElementById('audio-icon');
+            const label = document.getElementById('audio-label');
+            if (audioEnabled) {
+                icon.textContent = '🔊';
+                label.textContent = 'Muzik: ON';
+                playTone(523.25, 'sine', 0.12, 0.15);
+                startBGM();
+            } else {
+                icon.textContent = '🔇';
+                label.textContent = 'Muzik: OFF';
+                stopBGM();
+            }
+        }
+
+        function playTone(freq, type = 'sine', duration = 0.15, vol = 0.15, delay = 0) {
+            if (!audioEnabled) return;
+            initAudio();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime + delay);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(audioCtx.currentTime + delay);
+            osc.stop(audioCtx.currentTime + delay + duration);
+        }
+
+        function playClick() { if (audioEnabled) playTone(660, 'sine', 0.08, 0.12); }
+        function playHintSound() {
+            if (!audioEnabled) return;
+            playTone(587.33, 'sine', 0.12, 0.14, 0);
+            playTone(880, 'sine', 0.18, 0.14, 0.08);
+        }
+        function playFlipSound() {
+            if (!audioEnabled) return;
+            playTone(440, 'triangle', 0.1, 0.1, 0);
+            playTone(587.33, 'triangle', 0.12, 0.1, 0.06);
+        }
+        function playMoveSound() {
+            if (!audioEnabled) return;
+            [330, 392, 493.88, 587.33, 659.25].forEach((n, idx) => playTone(n, 'triangle', 0.14, 0.14, idx * 0.09));
+        }
+        function playCongratsSound() {
+            if (!audioEnabled) return;
+            playTone(523.25, 'triangle', 0.18, 0.2, 0.05);
+            playTone(659.25, 'triangle', 0.18, 0.2, 0.18);
+            playTone(783.99, 'triangle', 0.18, 0.2, 0.31);
+            playTone(1046.50, 'sine', 0.45, 0.25, 0.44);
+        }
+        function playWrongSound() {
+            if (!audioEnabled) return;
+            playTone(300, 'sawtooth', 0.18, 0.1, 0);
+            playTone(240, 'sawtooth', 0.25, 0.1, 0.15);
+        }
+
+        function startBGM() {
+            if (bgmInterval) clearInterval(bgmInterval);
+            const melody = [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880.00, 698.46, 523.25, 659.25, 783.99, 987.77, 1046.50, 783.99, 659.25, 587.33];
+            bgmStep = 0;
+            bgmInterval = setInterval(() => {
+                if (!audioEnabled) return;
+                playTone(melody[bgmStep % melody.length], 'sine', 0.35, 0.045);
+                bgmStep++;
+            }, 450);
+        }
+        function stopBGM() { if (bgmInterval) { clearInterval(bgmInterval); bgmInterval = null; } }
+
+        // ==========================================
+        // 1. GANGSA BUILT-IN VIDEO RECAP SLIDES (CLEAN HTML)
+        // ==========================================
+        const recapSlides = [
+            {
+                badge: "SK 7.1.1 • Maksud Jarak Mengufuk & Mencancang",
+                title: "1. Jarak Garis Lurus pada Satah Cartes",
+                body: `
+                    <p class="text-sm text-slate-700">Apabila dua titik berada pada garis lurus yang sama, kita hanya perlu mengira beza koordinat yang berubah:</p>
+                    <div class="grid sm:grid-cols-2 gap-3 text-xs">
+                        <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 space-y-1">
+                            <strong class="text-rose-700 block">↔️ Jarak Mengufuk (Koordinat-y sama)</strong>
+                            <p>Contoh: A(2, 3) ke B(7, 3)</p>
+                            <p>Jarak = 7 − 2 = <strong class="text-rose-800 text-sm">5 unit</strong></p>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-sky-50 border border-sky-200 space-y-1">
+                            <strong class="text-sky-700 block">↕️ Jarak Mencancang (Koordinat-x sama)</strong>
+                            <p>Contoh: C(4, -1) ke D(4, 5)</p>
+                            <p>Jarak = 5 − (-1) = <strong class="text-sky-800 text-sm">6 unit</strong></p>
+                        </div>
+                    </div>
+                `
+            },
+            {
+                badge: "SK 7.1.2 • Terbitan Rumus Jarak",
+                title: "2. Bagaimana Mengira Jarak Menyerong?",
+                body: `
+                    <p class="text-sm text-slate-700">Apabila titik bergerak menyerong, laluan mengufuk dan mencancang membentuk <strong>Segi Tiga Bersudut Tegak</strong>:</p>
+                    <div class="p-4 rounded-xl bg-purple-50 border border-purple-200 text-center space-y-1.5">
+                        <div class="text-xs text-purple-700 font-bold">Menggunakan Teorem Pythagoras:</div>
+                        <div class="font-cartoon font-bold text-base sm:text-lg text-purple-900">Jarak = √[(x₂ − x₁)² + (y₂ − y₁)²]</div>
+                    </div>
+                `
+            },
+            {
+                badge: "SK 7.1.3 • Contoh Pengiraan Langkah demi Langkah",
+                title: "3. Contoh: Jarak antara P(1, 2) dan Q(4, 6)",
+                body: `
+                    <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-xs sm:text-sm space-y-1.5 font-semibold text-emerald-950">
+                        <p>• Beza x (mengufuk) = 4 − 1 = 3 unit</p>
+                        <p>• Beza y (mencancang) = 6 − 2 = 4 unit</p>
+                        <p>• Jarak = √(3² + 4²) = √(9 + 16) = √25 = <strong class="text-emerald-700 text-base">5 unit</strong></p>
+                    </div>
+                `
+            }
+        ];
+        let currentRecapSlide = 0;
+
+        function renderRecapSlide() {
+            const s = recapSlides[currentRecapSlide];
+            document.getElementById('recap-slide-num').textContent = `Bahagian ${currentRecapSlide + 1} / 3`;
+            document.getElementById('recap-slide-content').innerHTML = `
+                <span class="inline-block self-start px-3 py-0.5 rounded-full bg-purple-100 text-purple-800 text-xs font-bold">${s.badge}</span>
+                <h4 class="text-lg font-bold text-slate-800">${s.title}</h4>
+                <div>${s.body}</div>
+            `;
+            for (let i = 0; i < 3; i++) {
+                const dot = document.getElementById(`dot-${i}`);
+                dot.className = i === currentRecapSlide ? 'w-3 h-3 rounded-full bg-purple-500' : 'w-2.5 h-2.5 rounded-full bg-slate-300';
+            }
+        }
+        function nextRecapSlide() { if (currentRecapSlide < 2) { currentRecapSlide++; renderRecapSlide(); } }
+        function prevRecapSlide() { if (currentRecapSlide > 0) { currentRecapSlide--; renderRecapSlide(); } }
+
+        // ==========================================
+        // 2. DATA FLASHCARD RECAP (PERAK)
+        // ==========================================
+        const flashcardsData = [
+            {
+                id: 1, topic: "7.1.1",
+                badgeColor: "bg-sky-100 text-sky-800 border-sky-300",
+                cardBg: "from-white to-sky-50 border-sky-200",
+                title: "Maksud Jarak (Koordinat-y Sama)",
+                front: "Bagaimanakah cara menentukan jarak mengufuk jika dua titik mempunyai koordinat-y yang sama, contohnya A(x₁, y₁) dan B(x₂, y₁)?",
+                back: "Tolak koordinat-x yang lebih kecil daripada koordinat-x yang lebih besar:\n\nJarak = x₂ − x₁\n\nContoh: A(2, 3) dan B(7, 3)\nJarak = 7 − 2 = 5 unit."
+            },
+            {
+                id: 2, topic: "7.1.1",
+                badgeColor: "bg-sky-100 text-sky-800 border-sky-300",
+                cardBg: "from-white to-sky-50 border-sky-200",
+                title: "Maksud Jarak (Koordinat-x Sama)",
+                front: "Bagaimanakah cara menentukan jarak mencancang jika dua titik mempunyai koordinat-x yang sama, contohnya C(x₁, y₁) dan D(x₁, y₂)?",
+                back: "Tolak koordinat-y yang lebih kecil daripada koordinat-y yang lebih besar:\n\nJarak = y₂ − y₁\n\nContoh: C(4, -1) dan D(4, 5)\nJarak = 5 − (-1) = 6 unit."
+            },
+            {
+                id: 3, topic: "7.1.2",
+                badgeColor: "bg-purple-100 text-purple-800 border-purple-300",
+                cardBg: "from-white to-purple-50 border-purple-200",
+                title: "Terbitan Rumus Jarak (Teorem Pythagoras)",
+                front: "Bagaimanakah rumus jarak antara dua titik A(x₁, y₁) dan B(x₂, y₂) diterbitkan pada satah Cartes?",
+                back: "Dengan membentuk segi tiga bersudut tegak!\n• Jarak mengufuk = (x₂ − x₁)\n• Jarak mencancang = (y₂ − y₁)\n• Menggunakan Teorem Pythagoras:\n\nJarak AB = √[(x₂ − x₁)² + (y₂ − y₁)²]"
+            },
+            {
+                id: 4, topic: "7.1.2",
+                badgeColor: "bg-purple-100 text-purple-800 border-purple-300",
+                cardBg: "from-white to-purple-50 border-purple-200",
+                title: "Rumus Jarak Dua Titik",
+                front: "Nyatakan rumus rasmi untuk mengira jarak antara titik P(x₁, y₁) dan Q(x₂, y₂).",
+                back: "Jarak PQ = √[(x₂ − x₁)² + (y₂ − y₁)²]\n\nTip: Kuasa dua sentiasa menghasilkan nilai positif, jadi tertib tolakan tidak mengubah jawapan akhir."
+            },
+            {
+                id: 5, topic: "7.1.3",
+                badgeColor: "bg-emerald-100 text-emerald-800 border-emerald-300",
+                cardBg: "from-white to-emerald-50 border-emerald-200",
+                title: "Contoh Pengiraan Jarak (7.1.3)",
+                front: "Hitung jarak di antara titik P(1, 2) dan Q(4, 6).",
+                back: "Langkah penyelesaian:\nJarak = √[(4 − 1)² + (6 − 2)²]\n= √[(3)² + (4)²]\n= √[9 + 16]\n= √25 = 5 unit."
+            },
+            {
+                id: 6, topic: "7.1.3",
+                badgeColor: "bg-emerald-100 text-emerald-800 border-emerald-300",
+                cardBg: "from-white to-emerald-50 border-emerald-200",
+                title: "Jarak Melibatkan Koordinat Negatif",
+                front: "Hitung jarak di antara titik M(-2, 1) dan N(4, -7).",
+                back: "Langkah penyelesaian:\nJarak = √[(4 − (-2))² + (-7 − 1)²]\n= √[(6)² + (-8)²]\n= √[36 + 64]\n= √100 = 10 unit."
+            }
+        ];
+
+        function renderFlashcards(filter = 'all') {
+            const grid = document.getElementById('flashcard-grid');
+            grid.innerHTML = '';
+            const filtered = filter === 'all' ? flashcardsData : flashcardsData.filter(c => c.topic === filter);
+            filtered.forEach(card => {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'perspective-1000 h-64 cursor-pointer group';
+                wrapper.onclick = () => {
+                    playFlipSound();
+                    wrapper.querySelector('.card-inner').classList.toggle('is-flipped');
+                };
+                wrapper.innerHTML = `
+                    <div class="card-inner relative w-full h-full transform-style-3d">
+                        <div class="absolute inset-0 backface-hidden bg-gradient-to-br ${card.cardBg} border-2 rounded-3xl p-6 flex flex-col justify-between shadow-md group-hover:shadow-lg transition">
+                            <div class="flex justify-between items-center">
+                                <span class="px-3 py-1 rounded-full border text-xs font-bold ${card.badgeColor}">SK ${card.topic}</span>
+                                <span class="text-xs text-slate-400 font-semibold">Klik pusing ↻</span>
+                            </div>
+                            <div>
+                                <h4 class="font-cartoon font-bold text-purple-700 text-sm mb-2">${card.title}</h4>
+                                <p class="text-slate-800 font-semibold text-sm sm:text-base leading-snug">${card.front}</p>
+                            </div>
+                            <div class="text-right text-xs text-sky-600 font-bold">Lihat Jawapan →</div>
+                        </div>
+                        <div class="absolute inset-0 backface-hidden rotate-y-180 bg-gradient-to-br from-pink-100 via-purple-100 to-sky-100 border-2 border-purple-300 rounded-3xl p-6 flex flex-col justify-between shadow-lg">
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs font-bold text-emerald-700 uppercase tracking-wider">✨ Nota & Rumus</span>
+                                <span class="text-xs text-slate-500">Klik kembali ↺</span>
+                            </div>
+                            <div class="text-slate-800 text-xs sm:text-sm whitespace-pre-line leading-relaxed font-semibold">${card.back}</div>
+                            <div class="text-right text-xs text-purple-700 font-bold">Bab 7 • Matematik T2</div>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(wrapper);
+            });
+        }
+
+        function filterCards(topic) {
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('bg-purple-500', 'text-white');
+                btn.classList.add('bg-white', 'text-slate-700');
+            });
+            const activeBtn = document.getElementById(`filter-${topic}`);
+            activeBtn.classList.remove('bg-white', 'text-slate-700');
+            activeBtn.classList.add('bg-purple-500', 'text-white');
+            renderFlashcards(topic);
+        }
+
+        // ==========================================
+        // 3. BANK 30 SOALAN (SK 7.1.1 - 7.1.3)
+        // ==========================================
+        const questionBank = {
+            // --- 10 SOALAN ARAS MUDAH (GANGSA) ---
+            gangsa: [
+                {
+                    standard: "SK 7.1.1", title: "Misi 1: Laluan Mengufuk Positif",
+                    desc: "RoboCartes di A(1, 3) ingin mengambil Permata di B(6, 3). Kedua-dua titik mempunyai koordinat-y yang sama. Berapakah jaraknya?",
+                    ax: 1, ay: 3, bx: 6, by: 3,
+                    hint: "Koordinat-y sama (3). Tolak koordinat-x besar dengan kecil: 6 − 1.",
+                    options: ["5 unit", "7 unit", "3 unit", "6 unit"], correct: "5 unit",
+                    explanation: "Koordinat-y sama (3), maka Jarak = 6 − 1 = 5 unit."
+                },
+                {
+                    standard: "SK 7.1.1", title: "Misi 2: Laluan Mencancang Positif",
+                    desc: "RoboCartes bergerak menegak dari A(4, 1) ke Permata di B(4, 7). Hitung jarak pergerakan RoboCartes.",
+                    ax: 4, ay: 1, bx: 4, by: 7,
+                    hint: "Koordinat-x sama (4). Tolak koordinat-y atas dengan bawah: 7 − 1.",
+                    options: ["6 unit", "8 unit", "4 unit", "3 unit"], correct: "6 unit",
+                    explanation: "Koordinat-x sama (4), maka Jarak = 7 − 1 = 6 unit."
+                },
+                {
+                    standard: "SK 7.1.1", title: "Misi 3: Mengufuk di Kuadran I",
+                    desc: "Permata berada di B(8, 5) manakala RoboCartes di A(2, 5). Berapa petakkah RoboCartes perlu bergerak ke kanan?",
+                    ax: 2, ay: 5, bx: 8, by: 5,
+                    hint: "Kira beza koordinat-x: 8 − 2.",
+                    options: ["6 unit", "10 unit", "5 unit", "7 unit"], correct: "6 unit",
+                    explanation: "Jarak mengufuk = 8 − 2 = 6 unit."
+                },
+                {
+                    standard: "SK 7.1.1", title: "Misi 4: Mencancang di Kuadran I",
+                    desc: "RoboCartes di A(3, 2) perlu naik ke Permata di B(3, 8). Berapakah jarak mencancangnya?",
+                    ax: 3, ay: 2, bx: 3, by: 8,
+                    hint: "Kira beza koordinat-y: 8 − 2.",
+                    options: ["6 unit", "10 unit", "5 unit", "3 unit"], correct: "6 unit",
+                    explanation: "Jarak mencancang = 8 − 2 = 6 unit."
+                },
+                {
+                    standard: "SK 7.1.1", title: "Misi 5: Merentas Paksi-y",
+                    desc: "RoboCartes berada di titik A(-3, 2) dan Permata di B(4, 2). Berapakah unit jarak antara A dan B?",
+                    ax: -3, ay: 2, bx: 4, by: 2,
+                    hint: "Beza nilai x: 4 − (-3) = 4 + 3.",
+                    options: ["7 unit", "1 unit", "5 unit", "6 unit"], correct: "7 unit",
+                    explanation: "Jarak mengufuk = 4 − (-3) = 4 + 3 = 7 unit."
+                },
+                {
+                    standard: "SK 7.1.1", title: "Misi 6: Merentas Paksi-x",
+                    desc: "RoboCartes di A(2, -4) perlu naik ke Permata di B(2, 3). Berapakah jarak mencancang antara dua titik ini?",
+                    ax: 2, ay: -4, bx: 2, by: 3,
+                    hint: "Beza nilai y: 3 − (-4) = 3 + 4.",
+                    options: ["7 unit", "1 unit", "5 unit", "8 unit"], correct: "7 unit",
+                    explanation: "Jarak mencancang = 3 − (-4) = 3 + 4 = 7 unit."
+                },
+                {
+                    standard: "SK 7.1.1", title: "Misi 7: Laluan Mengufuk Negatif",
+                    desc: "RoboCartes berada di A(-6, -2) dan Permata di B(-1, -2). Berapakah jarak antara keduanya?",
+                    ax: -6, ay: -2, bx: -1, by: -2,
+                    hint: "Koordinat-y sama (-2). Kira -1 − (-6) = -1 + 6.",
+                    options: ["5 unit", "7 unit", "4 unit", "6 unit"], correct: "5 unit",
+                    explanation: "Jarak = -1 − (-6) = -1 + 6 = 5 unit."
+                },
+                {
+                    standard: "SK 7.1.2", title: "Misi 8: Komponen Segi Tiga",
+                    desc: "Untuk bergerak dari A(1, 1) ke B(5, 4), berapakah jarak mengufuk dan jarak mencancang yang terbentuk?",
+                    ax: 1, ay: 1, bx: 5, by: 4,
+                    hint: "Mengufuk = 5 − 1; Mencancang = 4 − 1.",
+                    options: ["4 unit & 3 unit", "5 unit & 4 unit", "6 unit & 5 unit", "3 unit & 2 unit"], correct: "4 unit & 3 unit",
+                    explanation: "Jarak mengufuk = 5 − 1 = 4 unit; Jarak mencancang = 4 − 1 = 3 unit."
+                },
+                {
+                    standard: "SK 7.1.2", title: "Misi 9: Mengenal Pasti Rumus Jarak",
+                    desc: "Manakah rumus yang betul untuk mencari jarak antara titik A(x₁, y₁) dan B(x₂, y₂)?",
+                    ax: 0, ay: 0, bx: 3, by: 4,
+                    hint: "Ingat Teorem Pythagoras: punca kuasa dua bagi hasil tambah kuasa dua beza x dan beza y.",
+                    options: ["√[(x₂−x₁)² + (y₂−y₁)²]", "(x₂−x₁) + (y₂−y₁)", "√[(x₂+x₁)² − (y₂+y₁)²]", "(x₂−x₁)² + (y₂−y₁)²"],
+                    correct: "√[(x₂−x₁)² + (y₂−y₁)²]",
+                    explanation: "Rumus jarak rasmi ialah √[(x₂ − x₁)² + (y₂ − y₁)²]."
+                },
+                {
+                    standard: "SK 7.1.3", title: "Misi 10: Jarak Menyerong Asas (3-4-5)",
+                    desc: "Hitung jarak terus dari RoboCartes A(0, 0) ke Permata B(3, 4).",
+                    ax: 0, ay: 0, bx: 3, by: 4,
+                    hint: "Gunakan √(3² + 4²) = √(9 + 16) = √25.",
+                    options: ["5 unit", "7 unit", "12 unit", "25 unit"], correct: "5 unit",
+                    explanation: "Jarak = √[(3−0)² + (4−0)²] = √[9 + 16] = √25 = 5 unit."
+                }
+            ],
+
+            // --- 10 SOALAN ARAS SEDERHANA (PERAK) ---
+            perak: [
+                {
+                    standard: "SK 7.1.1", title: "Misi 1: Merentas Paksi-y (Negatif ke Positif)",
+                    desc: "RoboCartes di A(-5, 4) bergerak mendatar ke Permata di B(4, 4). Berapakah jaraknya?",
+                    ax: -5, ay: 4, bx: 4, by: 4,
+                    hint: "Koordinat-y sama (4). Kira 4 − (-5) = 4 + 5.",
+                    options: ["9 unit", "1 unit", "8 unit", "10 unit"], correct: "9 unit",
+                    explanation: "Jarak = 4 − (-5) = 9 unit."
+                },
+                {
+                    standard: "SK 7.1.1", title: "Misi 2: Merentas Paksi-x (Atas ke Bawah)",
+                    desc: "RoboCartes di A(-3, 5) turun menegak ke Permata di B(-3, -4). Hitung jaraknya.",
+                    ax: -3, ay: 5, bx: -3, by: -4,
+                    hint: "Koordinat-x sama (-3). Kira 5 − (-4) = 5 + 4.",
+                    options: ["9 unit", "1 unit", "8 unit", "7 unit"], correct: "9 unit",
+                    explanation: "Jarak = 5 − (-4) = 9 unit."
+                },
+                {
+                    standard: "SK 7.1.2", title: "Misi 3: Memilih Ungkapan Rumus Tepat",
+                    desc: "RoboCartes di A(2, 1) ingin memburu Permata di B(6, 4). Manakah ungkapan rumus jarak yang betul?",
+                    ax: 2, ay: 1, bx: 6, by: 4,
+                    hint: "Gantikan (x₁, y₁) = (2, 1) dan (x₂, y₂) = (6, 4) ke dalam √[(x₂ − x₁)² + (y₂ − y₁)²].",
+                    options: ["√[(6-2)² + (4-1)²]", "√[(6+2)² + (4+1)²]", "(6-2) + (4-1)", "√[(6-2)² - (4-1)²]"],
+                    correct: "√[(6-2)² + (4-1)²]",
+                    explanation: "Ungkapan tepat ialah √[(6 − 2)² + (4 − 1)²]."
+                },
+                {
+                    standard: "SK 7.1.2", title: "Misi 4: Ungkapan Rumus dengan Koordinat Negatif",
+                    desc: "Manakah penggantian rumus yang betul bagi jarak antara A(-2, 3) dan B(4, -1)?",
+                    ax: -2, ay: 3, bx: 4, by: -1,
+                    hint: "Perhatikan tolak nombor negatif: 4 − (-2) menjadi 4 + 2.",
+                    options: ["√[(4+2)² + (-1-3)²]", "√[(4-2)² + (-1-3)²]", "√[(4+2)² + (-1+3)²]", "√[(4-2)² - (-1-3)²]"],
+                    correct: "√[(4+2)² + (-1-3)²]",
+                    explanation: "x₂ − x₁ = 4 − (-2) = 4 + 2, manakala y₂ − y₁ = -1 − 3."
+                },
+                {
+                    standard: "SK 7.1.3", title: "Misi 5: Pintasan Segi Tiga 3-4-5",
+                    desc: "Hitung jarak terpendek dari RoboCartes A(1, 1) terus ke Permata B(4, 5).",
+                    ax: 1, ay: 1, bx: 4, by: 5,
+                    hint: "Beza x = 4 − 1 = 3; Beza y = 5 − 1 = 4. Kira √(3² + 4²).",
+                    options: ["5 unit", "7 unit", "25 unit", "6 unit"], correct: "5 unit",
+                    explanation: "Jarak = √[(4−1)² + (5−1)²] = √[3² + 4²] = √25 = 5 unit."
+                },
+                {
+                    standard: "SK 7.1.3", title: "Misi 6: Dari Asalan ke Permata (6-8-10)",
+                    desc: "RoboCartes bermula di titik asalan A(0, 0) menuju ke Permata di B(6, 8). Berapakah jarak perjalanan RoboCartes?",
+                    ax: 0, ay: 0, bx: 6, by: 8,
+                    hint: "Kira √(6² + 8²) = √(36 + 64) = √100.",
+                    options: ["10 unit", "14 unit", "100 unit", "12 unit"], correct: "10 unit",
+                    explanation: "Jarak = √[6² + 8²] = √[36 + 64] = √100 = 10 unit."
+                },
+                {
+                    standard: "SK 7.1.3", title: "Misi 7: Merentas Kuadran III ke Kuadran I",
+                    desc: "RoboCartes berada di A(-3, -2) dan Permata di B(3, 6). Kira jarak antara kedua-dua titik ini.",
+                    ax: -3, ay: -2, bx: 3, by: 6,
+                    hint: "Beza x = 3 − (-3) = 6; Beza y = 6 − (-2) = 8. Kira √(6² + 8²).",
+                    options: ["10 unit", "8 unit", "14 unit", "9 unit"], correct: "10 unit",
+                    explanation: "Jarak = √[6² + 8²] = √100 = 10 unit."
+                },
+                {
+                    standard: "SK 7.1.3", title: "Misi 8: Segi Tiga 5-12-13",
+                    desc: "RoboCartes di A(-6, 4) ingin ke Permata di B(6, -1). Berapakah jarak tepat antara mereka?",
+                    ax: -6, ay: 4, bx: 6, by: -1,
+                    hint: "Beza x = 6 − (-6) = 12; Beza y = -1 − 4 = -5. Kira √[12² + (-5)²] = √169.",
+                    options: ["13 unit", "17 unit", "12 unit", "15 unit"], correct: "13 unit",
+                    explanation: "Jarak = √[12² + (-5)²] = √[144 + 25] = √169 = 13 unit."
+                },
+                {
+                    standard: "SK 7.1.3", title: "Misi 9: Kuadran II ke Kuadran IV",
+                    desc: "Hitung jarak di antara RoboCartes A(-4, 5) dan Permata B(4, -1).",
+                    ax: -4, ay: 5, bx: 4, by: -1,
+                    hint: "Beza x = 4 − (-4) = 8; Beza y = -1 − 5 = -6. Kira √[8² + (-6)²].",
+                    options: ["10 unit", "14 unit", "8 unit", "12 unit"], correct: "10 unit",
+                    explanation: "Jarak = √[8² + (-6)²] = √[64 + 36] = √100 = 10 unit."
+                },
+                {
+                    standard: "SK 7.1.3", title: "Misi 10: Segi Tiga 8-15-17",
+                    desc: "RoboCartes di A(-7, -6) bergerak ke Permata di B(8, 2). Hitung jarak antara titik A dan B.",
+                    ax: -7, ay: -6, bx: 7, by: 2,
+                    hint: "Beza x = 8 − (-7) = 15; Beza y = 2 − (-6) = 8. Kira √(15² + 8²) = √(225 + 64) = √289.",
+                    options: ["17 unit", "23 unit", "15 unit", "19 unit"], correct: "17 unit",
+                    explanation: "Jarak = √[15² + 8²] = √[225 + 64] = √289 = 17 unit."
+                }
+            ],
+
+            // --- 10 SOALAN ARAS TINGGI / KBAT (EMAS) ---
+            emas: [
+                {
+                    standard: "SK 7.1.3", title: "Misi 1: Jarak Bentuk Punca Kuasa Dua (Surd)",
+                    desc: "RoboCartes di A(-2, 5) ingin ke Permata di B(4, -1). Nyatakan jarak tepat dalam bentuk punca kuasa dua.",
+                    ax: -2, ay: 5, bx: 4, by: -1,
+                    hint: "",
+                    options: ["√72 unit", "√12 unit", "6 unit", "12 unit"], correct: "√72 unit",
+                    explanation: "Jarak = √[(4 − (-2))² + (-1 − 5)²] = √[6² + (-6)²] = √72 unit."
+                },
+                {
+                    standard: "SK 7.1.3", title: "Misi 2: Jarak Perpuluhan (2 Tempat Perpuluhan)",
+                    desc: "RoboCartes di A(-4, -3) bergerak ke Permata di B(3, 2). Hitung jaraknya betul kepada dua tempat perpuluhan.",
+                    ax: -4, ay: -3, bx: 3, by: 2,
+                    hint: "",
+                    options: ["8.60 unit", "7.40 unit", "9.22 unit", "8.12 unit"], correct: "8.60 unit",
+                    explanation: "Jarak = √[7² + 5²] = √74 ≈ 8.60 unit."
+                },
+                {
+                    standard: "SK 7.1.3", title: "Misi 3: Jarak Perpuluhan di Kuadran II & III",
+                    desc: "Hitung jarak antara A(-6, 3) dan B(-1, -4) betul kepada dua tempat perpuluhan.",
+                    ax: -6, ay: 3, bx: -1, by: -4,
+                    hint: "",
+                    options: ["8.60 unit", "7.07 unit", "9.43 unit", "6.40 unit"], correct: "8.60 unit",
+                    explanation: "Jarak = √[(-1 − (-6))² + (-4 − 3)²] = √[5² + (-7)²] = √74 ≈ 8.60 unit."
+                },
+                {
+                    standard: "SK 7.1.2 & 7.1.3", title: "Misi 4: KBAT - Mencari Nilai Koordinat x",
+                    desc: "Jarak di antara RoboCartes A(x, 1) dan Permata B(4, 5) ialah 5 unit, dengan keadaan x < 4. Cari nilai x.",
+                    ax: 1, ay: 1, bx: 4, by: 5,
+                    hint: "",
+                    options: ["x = 1", "x = -1", "x = -3", "x = -2"], correct: "x = 1",
+                    explanation: "(4 − x)² + 4² = 5² ➔ (4 − x)² = 9 ➔ 4 − x = 3 (kerana x < 4) ➔ x = 1."
+                },
+                {
+                    standard: "SK 7.1.3 (KBAT)", title: "Misi 5: KBAT - Mencari Nilai Koordinat y Negatif",
+                    desc: "Diberi jarak dari RoboCartes A(-2, y) ke Permata B(6, 3) ialah 10 unit dan y < 0. Tentukan nilai y.",
+                    ax: -2, ay: -3, bx: 6, by: 3,
+                    hint: "",
+                    options: ["y = -3", "y = -6", "y = -9", "y = -4"], correct: "y = -3",
+                    explanation: "8² + (3 − y)² = 100 ➔ (3 − y)² = 36 ➔ 3 − y = 6 ➔ y = -3."
+                },
+                {
+                    standard: "SK 7.1.3 (KBAT)", title: "Misi 6: KBAT - Nilai Positif bagi Koordinat x",
+                    desc: "Jarak antara titik P(-3, 2) dan Q(x, 14) ialah 13 unit dengan keadaan x > 0. Cari nilai x.",
+                    ax: -3, ay: 2, bx: 2, by: 7,
+                    hint: "",
+                    options: ["x = 2", "x = 5", "x = 8", "x = 3"], correct: "x = 2",
+                    explanation: "(x − (-3))² + (14 − 2)² = 13² ➔ (x + 3)² + 144 = 169 ➔ (x + 3)² = 25 ➔ x + 3 = 5 ➔ x = 2."
+                },
+                {
+                    standard: "SK 7.1.3 (KBAT)", title: "Misi 7: Titik Sama Jarak (Equidistant)",
+                    desc: "Titik M(0, y) adalah sama jarak dari titik A(-4, 2) dan B(4, 6). Tentukan nilai y.",
+                    ax: -4, ay: 2, bx: 4, by: 6,
+                    hint: "",
+                    options: ["y = 4", "y = 3", "y = 5", "y = 2"], correct: "y = 4",
+                    explanation: "4² + (y − 2)² = 4² + (y − 6)² ➔ (y − 2)² = (y − 6)² ➔ y = 4."
+                },
+                {
+                    standard: "SK 7.1.3 (KBAT)", title: "Misi 8: Menentukan Jenis Segi Tiga",
+                    desc: "Diberi bucu segi tiga P(1, 1), Q(5, 1) dan R(3, 5). Apakah jenis segi tiga PQR berdasarkan panjang sisinya?",
+                    ax: 1, ay: 1, bx: 5, by: 1,
+                    hint: "",
+                    options: ["Segi tiga sama kaki", "Segi tiga sama sisi", "Segi tiga tak sama kaki", "Segi tiga bersudut tegak"],
+                    correct: "Segi tiga sama kaki",
+                    explanation: "PQ = 4 unit, manakala PR = √(2² + 4²) = √20 dan QR = √((-2)² + 4²) = √20. Dua sisi sama panjang (segi tiga sama kaki)."
+                },
+                {
+                    standard: "SK 7.1.3 (KBAT)", title: "Misi 9: Perimeter Segi Tiga Bersudut Tegak",
+                    desc: "Hitung perimeter segi tiga yang mempunyai bucu di A(0, 0), B(6, 0) dan C(0, 8).",
+                    ax: 6, ay: 0, bx: 0, by: 7,
+                    hint: "",
+                    options: ["24 unit", "14 unit", "20 unit", "48 unit"], correct: "24 unit",
+                    explanation: "AB = 6 unit, AC = 8 unit, dan BC = √(6² + 8²) = 10 unit. Perimeter = 6 + 8 + 10 = 24 unit."
+                },
+                {
+                    standard: "SK 7.1.1 – 7.1.3 (KBAT)", title: "Misi 10: Perbandingan Kecekapan Laluan",
+                    desc: "RoboCartes di A(-1, -1) perlu ke Permata B(5, 7) dengan singgah di stesen cas C(5, -1). Berapakah perbezaan jarak laluan A➔C➔B berbanding laluan terus A➔B?",
+                    ax: -1, ay: -1, bx: 5, by: 7,
+                    hint: "",
+                    options: ["4 unit lebih jauh", "2 unit lebih jauh", "6 unit lebih jauh", "Sama jarak"],
+                    correct: "4 unit lebih jauh",
+                    explanation: "Laluan A➔C➔B = 6 + 8 = 14 unit, manakala terus A➔B = √(6² + 8²) = 10 unit. Beza = 14 − 10 = 4 unit lebih jauh."
+                }
+            ]
+        };
+
+        // ==========================================
+        // 4. STATE PENGURUSAN MURID & LALUAN TERBEZA
+        // ==========================================
+        const DEFAULT_SHEET_URL = 'https://script.google.com/macros/s/AKfycbyq-6CNyn1Ko2E9KdM6xiMXk-EeMbdRDeOPA3yz1vpCiO1l_fjLeXTPz-m5r9DWAGBbZw/exec';
+        let studentName = localStorage.getItem('k3d_student_name') || '';
+        let studentClass = localStorage.getItem('k3d_student_class') || '';
+        let studentTier = localStorage.getItem('k3d_student_tier') || '';
+        let teacherSheetUrl = localStorage.getItem('k3d_sheet_url') || DEFAULT_SHEET_URL;
+        let teacherVideoUrl = localStorage.getItem('k3d_video_url') || '';
+        let localRecords = JSON.parse(localStorage.getItem('k3d_records') || '[]');
+
+        let activeQuestions = [];
+        let currentQIndex = 0;
+        let score = 0;
+        let correctCount = 0;
+        let comboStreak = 0;
+        let lives = 3;
+        let answered = false;
+
+        function selectTier(tier) {
+            playClick();
+            studentTier = tier;
+            ['gangsa', 'perak', 'emas'].forEach(t => {
+                const el = document.getElementById(`card-tier-${t}`);
+                if (t === tier) {
+                    el.classList.add('ring-4', 'ring-purple-500', 'scale-[1.02]');
+                } else {
+                    el.classList.remove('ring-4', 'ring-purple-500', 'scale-[1.02]');
+                }
+            });
+        }
+
+        function startStudentSession() {
+            const nameVal = document.getElementById('login-name').value.trim();
+            const classVal = document.getElementById('login-class').value.trim();
+            const errBox = document.getElementById('login-error');
+
+            if (!nameVal || !classVal || !studentTier) {
+                errBox.classList.remove('hidden');
+                playWrongSound();
+                return;
+            }
+            errBox.classList.add('hidden');
+            playClick();
+
+            studentName = nameVal;
+            studentClass = classVal;
+            localStorage.setItem('k3d_student_name', studentName);
+            localStorage.setItem('k3d_student_class', studentClass);
+            localStorage.setItem('k3d_student_tier', studentTier);
+
+            setupSessionForTier();
+        }
+
+        function setupSessionForTier() {
+            document.getElementById('stage-login').classList.add('hidden');
+            document.getElementById('student-topbar').classList.remove('hidden');
+            document.getElementById('student-badge').textContent = `${studentName} (${studentClass})`;
+
+            const tierBadge = document.getElementById('tier-badge');
+            if (studentTier === 'gangsa') {
+                tierBadge.textContent = '🥉 Tahap Gangsa (Asas)';
+                tierBadge.className = 'px-3 py-0.5 rounded-full font-cartoon font-bold text-xs border bg-amber-100 text-amber-900 border-amber-300';
+            } else if (studentTier === 'perak') {
+                tierBadge.textContent = '🥈 Tahap Perak (Sederhana)';
+                tierBadge.className = 'px-3 py-0.5 rounded-full font-cartoon font-bold text-xs border bg-slate-200 text-slate-800 border-slate-400';
+            } else {
+                tierBadge.textContent = '🥇 Tahap Emas (KBAT)';
+                tierBadge.className = 'px-3 py-0.5 rounded-full font-cartoon font-bold text-xs border bg-yellow-200 text-yellow-950 border-yellow-400';
+            }
+
+            if (studentTier === 'gangsa') {
+                showStage('stage-gangsa-video', 1);
+                loadGangsaVideo();
+            } else if (studentTier === 'perak') {
+                showStage('stage-perak-recap', 1);
+                renderFlashcards('all');
+            } else {
+                goToActivity1();
+            }
+        }
+
+        function showStage(stageId, stepNum) {
+            ['stage-login', 'stage-gangsa-video', 'stage-perak-recap', 'stage-activity1', 'section-game'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(stageId).classList.remove('hidden');
+
+            [1, 2, 3].forEach(n => {
+                const pill = document.getElementById(`step-pill-${n}`);
+                if (n === stepNum) {
+                    pill.className = 'px-2.5 py-1 rounded-xl bg-purple-500 text-white shadow-sm';
+                } else if (n < stepNum) {
+                    pill.className = 'px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-800';
+                } else {
+                    pill.className = 'px-2.5 py-1 rounded-xl bg-slate-100 text-slate-500';
+                }
+            });
+        }
+
+        function loadGangsaVideo() {
+            const ytWrapper = document.getElementById('youtube-embed-wrapper');
+            const ytIframe = document.getElementById('youtube-iframe');
+            const builtin = document.getElementById('builtin-video-recap');
+
+            if (teacherVideoUrl) {
+                let embedUrl = teacherVideoUrl;
+                const match = teacherVideoUrl.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([^&?\s]+)/);
+                if (match && match[1]) {
+                    embedUrl = `https://www.youtube.com/embed/${match[1]}`;
+                }
+                ytIframe.src = embedUrl;
+                ytWrapper.classList.remove('hidden');
+                builtin.classList.add('hidden');
+            } else {
+                ytWrapper.classList.add('hidden');
+                builtin.classList.remove('hidden');
+                currentRecapSlide = 0;
+                renderRecapSlide();
+            }
+        }
+
+        function backToPrep() {
+            if (studentTier === 'gangsa') showStage('stage-gangsa-video', 1);
+            else if (studentTier === 'perak') showStage('stage-perak-recap', 1);
+        }
+
+        // ==========================================
+        // 5. AKTIVITI 1 INTERAKTIF (5-10 MINIT SETIAP TAHAP)
+        // ==========================================
+        function goToActivity1() {
+            showStage('stage-activity1', 2);
+            const badge = document.getElementById('act1-badge');
+            const title = document.getElementById('act1-title');
+            const subtitle = document.getElementById('act1-subtitle');
+            const body = document.getElementById('act1-body');
+            const backBtn = document.getElementById('act1-back-btn');
+            const checkBtn = document.getElementById('act1-check-btn');
+            const startBtn = document.getElementById('act1-start-game-btn');
+            const fb = document.getElementById('act1-feedback');
+
+            fb.classList.add('hidden');
+            checkBtn.classList.remove('hidden');
+            startBtn.classList.add('hidden');
+
+            if (studentTier === 'gangsa') {
+                backBtn.classList.remove('hidden');
+                badge.textContent = '🥉 Tahap Gangsa • Aktiviti 1 (Anggaran 5–10 Minit)';
+                title.textContent = 'Bengkel Asas Koordinat & Jarak Lurus (6 Tugasan)';
+                subtitle.textContent = 'Lengkapkan Bahagian A (Padanan Konsep) dan Bahagian B (Latihan Kiraan Lurus) untuk membuka kunci permainan.';
+                body.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="p-4 rounded-2xl bg-amber-50/90 border-2 border-amber-200 space-y-3 text-xs sm:text-sm">
+                            <h4 class="font-cartoon font-bold text-amber-900">Bahagian A: Padanan Konsep Arah & Rumus</h4>
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <span class="font-semibold text-slate-800">1. Garis mengufuk (kiri ke kanan) merujuk kepada beza:</span>
+                                <select id="g-q1" class="px-3 py-2 rounded-xl border-2 border-amber-300 bg-white font-bold text-slate-800">
+                                    <option value="">-- Pilih Jawapan --</option>
+                                    <option value="x">Koordinat-x (x₂ − x₁)</option>
+                                    <option value="y">Koordinat-y (y₂ − y₁)</option>
+                                </select>
+                            </div>
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <span class="font-semibold text-slate-800">2. Garis mencancang (bawah ke atas) merujuk kepada beza:</span>
+                                <select id="g-q2" class="px-3 py-2 rounded-xl border-2 border-amber-300 bg-white font-bold text-slate-800">
+                                    <option value="">-- Pilih Jawapan --</option>
+                                    <option value="x">Koordinat-x (x₂ − x₁)</option>
+                                    <option value="y">Koordinat-y (y₂ − y₁)</option>
+                                </select>
+                            </div>
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <span class="font-semibold text-slate-800">3. Apabila laluan menyerong, kita menggunakan teorem:</span>
+                                <select id="g-q3" class="px-3 py-2 rounded-xl border-2 border-amber-300 bg-white font-bold text-slate-800">
+                                    <option value="">-- Pilih Jawapan --</option>
+                                    <option value="pythagoras">Teorem Pythagoras</option>
+                                    <option value="luas">Rumus Luas Bulatan</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-sky-50/90 border-2 border-sky-200 space-y-3 text-xs sm:text-sm">
+                            <h4 class="font-cartoon font-bold text-sky-900">Bahagian B: Latihan Praktikal Jarak Lurus (Isi Nombor Sahaja)</h4>
+                            <div class="grid sm:grid-cols-3 gap-3">
+                                <div class="p-3 bg-white rounded-xl border border-sky-200 space-y-1.5">
+                                    <p class="font-bold text-slate-700">4. Jarak A(1, 2) ke B(5, 2)</p>
+                                    <p class="text-[11px] text-slate-500">Petunjuk: 5 − 1</p>
+                                    <input id="g-q4" type="number" placeholder="?" class="w-full px-3 py-1.5 rounded-lg border-2 border-sky-300 font-bold text-center">
+                                </div>
+                                <div class="p-3 bg-white rounded-xl border border-sky-200 space-y-1.5">
+                                    <p class="font-bold text-slate-700">5. Jarak C(3, 1) ke D(3, 8)</p>
+                                    <p class="text-[11px] text-slate-500">Petunjuk: 8 − 1</p>
+                                    <input id="g-q5" type="number" placeholder="?" class="w-full px-3 py-1.5 rounded-lg border-2 border-sky-300 font-bold text-center">
+                                </div>
+                                <div class="p-3 bg-white rounded-xl border border-sky-200 space-y-1.5">
+                                    <p class="font-bold text-slate-700">6. Jarak E(-2, 4) ke F(3, 4)</p>
+                                    <p class="text-[11px] text-slate-500">Petunjuk: 3 − (-2)</p>
+                                    <input id="g-q6" type="number" placeholder="?" class="w-full px-3 py-1.5 rounded-lg border-2 border-sky-300 font-bold text-center">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else if (studentTier === 'perak') {
+                backBtn.classList.remove('hidden');
+                badge.textContent = '🥈 Tahap Perak • Aktiviti 1 (Anggaran 5–10 Minit)';
+                title.textContent = 'Makmal Segi Tiga Pythagoras (3 Set Cabaran)';
+                subtitle.textContent = 'Lengkapkan jarak mengufuk, jarak mencancang, dan jarak menyerong (hipotenus) bagi ketiga-tiga pasangan titik di bawah:';
+                body.innerHTML = `
+                    <div class="space-y-4 text-xs sm:text-sm">
+                        <!-- Set 1 -->
+                        <div class="p-4 rounded-2xl bg-sky-50 border-2 border-sky-200 space-y-2">
+                            <h4 class="font-cartoon font-bold text-sky-900">Set 1: Titik A(1, 1) ke B(4, 5)</h4>
+                            <div class="grid grid-cols-3 gap-2 text-center">
+                                <div class="bg-white p-2.5 rounded-xl border border-sky-200">
+                                    <label class="block text-[11px] font-bold text-rose-600 mb-1">Mengufuk (x₂−x₁)</label>
+                                    <input id="p-s1-x" type="number" placeholder="?" class="w-16 text-center py-1 rounded-lg border-2 border-rose-300 font-bold">
+                                </div>
+                                <div class="bg-white p-2.5 rounded-xl border border-sky-200">
+                                    <label class="block text-[11px] font-bold text-blue-600 mb-1">Mencancang (y₂−y₁)</label>
+                                    <input id="p-s1-y" type="number" placeholder="?" class="w-16 text-center py-1 rounded-lg border-2 border-blue-300 font-bold">
+                                </div>
+                                <div class="bg-white p-2.5 rounded-xl border border-sky-200">
+                                    <label class="block text-[11px] font-bold text-purple-600 mb-1">Jarak AB</label>
+                                    <input id="p-s1-h" type="number" placeholder="?" class="w-16 text-center py-1 rounded-lg border-2 border-purple-300 font-bold">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Set 2 -->
+                        <div class="p-4 rounded-2xl bg-purple-50 border-2 border-purple-200 space-y-2">
+                            <h4 class="font-cartoon font-bold text-purple-900">Set 2: Titik P(-2, 1) ke Q(4, 9)</h4>
+                            <div class="grid grid-cols-3 gap-2 text-center">
+                                <div class="bg-white p-2.5 rounded-xl border border-purple-200">
+                                    <label class="block text-[11px] font-bold text-rose-600 mb-1">Mengufuk (x₂−x₁)</label>
+                                    <input id="p-s2-x" type="number" placeholder="?" class="w-16 text-center py-1 rounded-lg border-2 border-rose-300 font-bold">
+                                </div>
+                                <div class="bg-white p-2.5 rounded-xl border border-purple-200">
+                                    <label class="block text-[11px] font-bold text-blue-600 mb-1">Mencancang (y₂−y₁)</label>
+                                    <input id="p-s2-y" type="number" placeholder="?" class="w-16 text-center py-1 rounded-lg border-2 border-blue-300 font-bold">
+                                </div>
+                                <div class="bg-white p-2.5 rounded-xl border border-purple-200">
+                                    <label class="block text-[11px] font-bold text-purple-600 mb-1">Jarak PQ</label>
+                                    <input id="p-s2-h" type="number" placeholder="?" class="w-16 text-center py-1 rounded-lg border-2 border-purple-300 font-bold">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Set 3 -->
+                        <div class="p-4 rounded-2xl bg-emerald-50 border-2 border-emerald-200 space-y-2">
+                            <h4 class="font-cartoon font-bold text-emerald-900">Set 3: Titik M(-5, -2) ke N(7, 3)</h4>
+                            <div class="grid grid-cols-3 gap-2 text-center">
+                                <div class="bg-white p-2.5 rounded-xl border border-emerald-200">
+                                    <label class="block text-[11px] font-bold text-rose-600 mb-1">Mengufuk (x₂−x₁)</label>
+                                    <input id="p-s3-x" type="number" placeholder="?" class="w-16 text-center py-1 rounded-lg border-2 border-rose-300 font-bold">
+                                </div>
+                                <div class="bg-white p-2.5 rounded-xl border border-emerald-200">
+                                    <label class="block text-[11px] font-bold text-blue-600 mb-1">Mencancang (y₂−y₁)</label>
+                                    <input id="p-s3-y" type="number" placeholder="?" class="w-16 text-center py-1 rounded-lg border-2 border-blue-300 font-bold">
+                                </div>
+                                <div class="bg-white p-2.5 rounded-xl border border-emerald-200">
+                                    <label class="block text-[11px] font-bold text-purple-600 mb-1">Jarak MN</label>
+                                    <input id="p-s3-h" type="number" placeholder="?" class="w-16 text-center py-1 rounded-lg border-2 border-purple-300 font-bold">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                backBtn.classList.add('hidden');
+                badge.textContent = '🥇 Tahap Emas • Aktiviti 1 (Anggaran 5–10 Minit)';
+                title.textContent = 'Detektif KBAT: 4 Kajian Kes Pengesan Ralat';
+                subtitle.textContent = 'Analisis keempat-empat kesilapan pengiraan murid di bawah dan pilih pembetulan yang tepat sebelum masuk ke 10 Misi Aras Tinggi:';
+                body.innerHTML = `
+                    <div class="grid sm:grid-cols-2 gap-4 text-xs">
+                        <!-- Kes 1 -->
+                        <div class="p-4 rounded-2xl bg-yellow-50 border-2 border-yellow-300 space-y-2">
+                            <span class="px-2 py-0.5 rounded bg-yellow-200 font-bold text-yellow-950">Kes 1: Jarak P(-3, 2) ke Q(4, 2)</span>
+                            <p class="text-rose-700 font-semibold">Kerja murid: Jarak = 4 − 3 = 1 unit.</p>
+                            <select id="e-c1" class="w-full p-2 rounded-xl border-2 border-yellow-400 bg-white font-semibold">
+                                <option value="">-- Pilih Punca Kesilapan --</option>
+                                <option value="ok">Abaikan tanda negatif: 4 − (-3) = 7 unit</option>
+                                <option value="no1">Sepatutnya tolak koordinat-y: 2 − 2 = 0</option>
+                                <option value="no2">Sepatutnya darab 4 × 3 = 12 unit</option>
+                            </select>
+                        </div>
+
+                        <!-- Kes 2 -->
+                        <div class="p-4 rounded-2xl bg-yellow-50 border-2 border-yellow-300 space-y-2">
+                            <span class="px-2 py-0.5 rounded bg-yellow-200 font-bold text-yellow-950">Kes 2: Jarak A(0, 0) ke B(3, 4)</span>
+                            <p class="text-rose-700 font-semibold">Kerja murid: Jarak = 3² + 4² = 25 unit.</p>
+                            <select id="e-c2" class="w-full p-2 rounded-xl border-2 border-yellow-400 bg-white font-semibold">
+                                <option value="">-- Pilih Punca Kesilapan --</option>
+                                <option value="no1">Sepatutnya 3 + 4 = 7 unit</option>
+                                <option value="ok">Terlupa punca kuasa dua: √25 = 5 unit</option>
+                                <option value="no2">Sepatutnya 4² − 3² = 7 unit</option>
+                            </select>
+                        </div>
+
+                        <!-- Kes 3 -->
+                        <div class="p-4 rounded-2xl bg-yellow-50 border-2 border-yellow-300 space-y-2">
+                            <span class="px-2 py-0.5 rounded bg-yellow-200 font-bold text-yellow-950">Kes 3: Rumus Jarak M(2, 5) ke N(6, 8)</span>
+                            <p class="text-rose-700 font-semibold">Kerja murid: √[(6 − 5)² + (8 − 2)²]</p>
+                            <select id="e-c3" class="w-full p-2 rounded-xl border-2 border-yellow-400 bg-white font-semibold">
+                                <option value="">-- Pilih Punca Kesilapan --</option>
+                                <option value="no1">Tanda tambah di tengah sepatutnya tolak</option>
+                                <option value="no2">Tidak perlu kuasa dua pada kurungan</option>
+                                <option value="ok">Tersilap padan x dengan y: sepatutnya √[(6−2)² + (8−5)²]</option>
+                            </select>
+                        </div>
+
+                        <!-- Kes 4 -->
+                        <div class="p-4 rounded-2xl bg-yellow-50 border-2 border-yellow-300 space-y-2">
+                            <span class="px-2 py-0.5 rounded bg-yellow-200 font-bold text-yellow-950">Kes 4: Nilai (-4)² dalam Rumus</span>
+                            <p class="text-rose-700 font-semibold">Kerja murid: √[3² + (-4)²] = √[9 − 16]</p>
+                            <select id="e-c4" class="w-full p-2 rounded-xl border-2 border-yellow-400 bg-white font-semibold">
+                                <option value="">-- Pilih Punca Kesilapan --</option>
+                                <option value="ok">(-4)² ialah +16 (positif), bukan -16. Sepatutnya √25 = 5</option>
+                                <option value="no1">(-4)² ialah -8, maka √1 = 1</option>
+                                <option value="no2">3² ialah 6, bukan 9</option>
+                            </select>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        function checkActivity1() {
+            const fb = document.getElementById('act1-feedback');
+            const checkBtn = document.getElementById('act1-check-btn');
+            const startBtn = document.getElementById('act1-start-game-btn');
+            let passed = false;
+
+            if (studentTier === 'gangsa') {
+                const q1 = document.getElementById('g-q1').value;
+                const q2 = document.getElementById('g-q2').value;
+                const q3 = document.getElementById('g-q3').value;
+                const q4 = parseInt(document.getElementById('g-q4').value, 10);
+                const q5 = parseInt(document.getElementById('g-q5').value, 10);
+                const q6 = parseInt(document.getElementById('g-q6').value, 10);
+                passed = (q1 === 'x' && q2 === 'y' && q3 === 'pythagoras' && q4 === 4 && q5 === 7 && q6 === 5);
+            } else if (studentTier === 'perak') {
+                const s1 = parseInt(document.getElementById('p-s1-x').value, 10) === 3 &&
+                           parseInt(document.getElementById('p-s1-y').value, 10) === 4 &&
+                           parseInt(document.getElementById('p-s1-h').value, 10) === 5;
+                const s2 = parseInt(document.getElementById('p-s2-x').value, 10) === 6 &&
+                           parseInt(document.getElementById('p-s2-y').value, 10) === 8 &&
+                           parseInt(document.getElementById('p-s2-h').value, 10) === 10;
+                const s3 = parseInt(document.getElementById('p-s3-x').value, 10) === 12 &&
+                           parseInt(document.getElementById('p-s3-y').value, 10) === 5 &&
+                           parseInt(document.getElementById('p-s3-h').value, 10) === 13;
+                passed = (s1 && s2 && s3);
+            } else {
+                const c1 = document.getElementById('e-c1').value === 'ok';
+                const c2 = document.getElementById('e-c2').value === 'ok';
+                const c3 = document.getElementById('e-c3').value === 'ok';
+                const c4 = document.getElementById('e-c4').value === 'ok';
+                passed = (c1 && c2 && c3 && c4);
+            }
+
+            fb.classList.remove('hidden');
+            if (passed) {
+                playCongratsSound();
+                fb.className = 'rounded-2xl p-4 text-sm font-bold bg-emerald-50 border-2 border-emerald-300 text-emerald-800';
+                fb.textContent = '🎉 Syabas! Semua tugasan Aktiviti 1 tepat. Kunci 10 Misi 3D telah dibuka!';
+                checkBtn.classList.add('hidden');
+                startBtn.classList.remove('hidden');
+            } else {
+                playWrongSound();
+                fb.className = 'rounded-2xl p-4 text-sm font-bold bg-rose-50 border-2 border-rose-300 text-rose-800';
+                fb.textContent = '❌ Masih ada jawapan yang belum tepat. Semak semua kotak/pilihan di atas dan cuba lagi!';
+            }
+        }
+
+        // ==========================================
+        // 6. THREE.JS 3D SCENE & GAMIFIED GAME LOGIC
+        // ==========================================
+        let scene, camera, renderer, robotGroup, gemMesh, pathLine, triangleLines, gridMarkersGroup, hazardMesh;
+        let isDragging = false;
+        let prevMouse = { x: 0, y: 0 };
+        let cameraAngle = { theta: 0.35, phi: 0.82, radius: 18 };
+        let robotTargetPos = new THREE.Vector3(0, 0, 0);
+        let isMovingRobot = false;
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function updateGameHUD() {
+            document.getElementById('score-display').textContent = score;
+
+            // Lives / Battery Display
+            const livesEl = document.getElementById('lives-display');
+            if (lives >= 3) livesEl.textContent = '🔋🔋🔋';
+            else if (lives === 2) livesEl.textContent = '🔋🔋🪫';
+            else if (lives === 1) livesEl.textContent = '🔋🪫🪫';
+            else livesEl.textContent = '🪫🪫🪫';
+
+            // Combo Streak Badge
+            const comboBadge = document.getElementById('combo-badge');
+            const comboCount = document.getElementById('combo-count');
+            if (comboStreak >= 2) {
+                comboBadge.classList.remove('hidden');
+                comboCount.textContent = comboStreak;
+            } else {
+                comboBadge.classList.add('hidden');
+            }
+        }
+
+        function start3DGame() {
+            activeQuestions = questionBank[studentTier] || questionBank.gangsa;
+            currentQIndex = 0;
+            score = 0;
+            correctCount = 0;
+            comboStreak = 0;
+            lives = 3;
+            updateGameHUD();
+
+            showStage('section-game', 3);
+
+            setTimeout(() => {
+                if (!renderer) {
+                    init3D();
+                } else {
+                    const container = document.getElementById('canvas-container');
+                    camera.aspect = container.clientWidth / container.clientHeight;
+                    camera.updateProjectionMatrix();
+                    renderer.setSize(container.clientWidth, container.clientHeight);
+                    loadQuestion(0);
+                }
+            }, 60);
+        }
+
+        function createNumberSprite(text, color = '#1e293b') {
+            const canvas = document.createElement('canvas');
+            canvas.width = 128; canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+            ctx.beginPath(); ctx.arc(64, 64, 44, 0, Math.PI * 2); ctx.fill();
+            ctx.font = 'bold 52px Fredoka, sans-serif';
+            ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(text, 64, 66);
+            const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true }));
+            sprite.scale.set(0.75, 0.75, 1);
+            return sprite;
+        }
+
+        function init3D() {
+            const container = document.getElementById('canvas-container');
+            if (!container || renderer) return;
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xe0f2fe);
+            scene.fog = new THREE.Fog(0xe0f2fe, 22, 48);
+
+            camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 100);
+            updateCameraPosition();
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.shadowMap.enabled = true;
+            container.appendChild(renderer.domElement);
+
+            scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+            const dirLight = new THREE.DirectionalLight(0xfffbeb, 0.75);
+            dirLight.position.set(10, 20, 12);
+            dirLight.castShadow = true;
+            scene.add(dirLight);
+
+            const board = new THREE.Mesh(new THREE.BoxGeometry(17.5, 0.9, 17.5), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 }));
+            board.position.y = -0.46; board.receiveShadow = true; scene.add(board);
+
+            const border = new THREE.Mesh(new THREE.BoxGeometry(18.1, 0.7, 18.1), new THREE.MeshStandardMaterial({ color: 0xfbcfe8, roughness: 0.5 }));
+            border.position.y = -0.52; scene.add(border);
+
+            const tileGroup = new THREE.Group();
+            for (let x = -8; x < 8; x++) {
+                for (let z = -8; z < 8; z++) {
+                    const tile = new THREE.Mesh(
+                        new THREE.PlaneGeometry(0.98, 0.98),
+                        new THREE.MeshBasicMaterial({ color: (x + z) % 2 === 0 ? 0xf8fafc : 0xe0e7ff, side: THREE.DoubleSide })
+                    );
+                    tile.rotation.x = -Math.PI / 2;
+                    tile.position.set(x + 0.5, 0.005, z + 0.5);
+                    tileGroup.add(tile);
+                }
+            }
+            scene.add(tileGroup);
+
+            const gridHelper = new THREE.GridHelper(16, 16, 0x64748b, 0x94a3b8);
+            gridHelper.position.y = 0.015;
+            scene.add(gridHelper);
+
+            const axisX = new THREE.Mesh(new THREE.BoxGeometry(16.4, 0.06, 0.14), new THREE.MeshBasicMaterial({ color: 0xf43f5e }));
+            axisX.position.y = 0.03; scene.add(axisX);
+
+            const axisY = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.06, 16.4), new THREE.MeshBasicMaterial({ color: 0x0284c7 }));
+            axisY.position.y = 0.03; scene.add(axisY);
+
+            for (let i = -6; i <= 6; i += 2) {
+                if (i === 0) continue;
+                const lx = createNumberSprite(i.toString(), '#e11d48'); lx.position.set(i, 0.25, 0.45); scene.add(lx);
+                const ly = createNumberSprite(i.toString(), '#0284c7'); ly.position.set(-0.45, 0.25, -i); scene.add(ly);
+            }
+            const originLabel = createNumberSprite('0', '#475569'); originLabel.position.set(-0.35, 0.25, 0.35); scene.add(originLabel);
+
+            gridMarkersGroup = new THREE.Group();
+            scene.add(gridMarkersGroup);
+
+            // Hazard warning ring (appears when wrong answer)
+            hazardMesh = new THREE.Mesh(
+                new THREE.RingGeometry(0.6, 0.85, 24),
+                new THREE.MeshBasicMaterial({ color: 0xf43f5e, side: THREE.DoubleSide })
+            );
+            hazardMesh.rotation.x = -Math.PI / 2;
+            hazardMesh.visible = false;
+            scene.add(hazardMesh);
+
+            robotGroup = new THREE.Group();
+            const bodyMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 0.8, 16), new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.3 }));
+            bodyMesh.position.y = 0.5; robotGroup.add(bodyMesh);
+            const headMesh = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.6, 0.65), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 }));
+            headMesh.position.y = 1.25; robotGroup.add(headMesh);
+            const visorMesh = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.22, 0.1), new THREE.MeshBasicMaterial({ color: 0x1e293b }));
+            visorMesh.position.set(0, 1.25, 0.32); robotGroup.add(visorMesh);
+            const eyeLeft = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 8), new THREE.MeshBasicMaterial({ color: 0x6ee7b7 }));
+            eyeLeft.position.set(-0.15, 1.25, 0.37); robotGroup.add(eyeLeft);
+            const eyeRight = eyeLeft.clone(); eyeRight.position.set(0.15, 1.25, 0.37); robotGroup.add(eyeRight);
+            const antenna = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 12), new THREE.MeshStandardMaterial({ color: 0xf472b6, emissive: 0xec4899, emissiveIntensity: 0.3 }));
+            antenna.position.y = 1.75; robotGroup.add(antenna);
+            scene.add(robotGroup);
+
+            gemMesh = new THREE.Mesh(
+                new THREE.OctahedronGeometry(0.55, 0),
+                new THREE.MeshStandardMaterial({ color: 0xf472b6, emissive: 0xdb2777, emissiveIntensity: 0.25, roughness: 0.15 })
+            );
+            gemMesh.position.y = 0.85;
+            scene.add(gemMesh);
+
+            const dom = renderer.domElement;
+            dom.addEventListener('mousedown', e => { isDragging = true; prevMouse = { x: e.clientX, y: e.clientY }; });
+            window.addEventListener('mouseup', () => { isDragging = false; });
+            window.addEventListener('mousemove', e => {
+                if (!isDragging) return;
+                cameraAngle.theta -= (e.clientX - prevMouse.x) * 0.01;
+                cameraAngle.phi = Math.max(0.25, Math.min(1.35, cameraAngle.phi - (e.clientY - prevMouse.y) * 0.01));
+                prevMouse = { x: e.clientX, y: e.clientY };
+                updateCameraPosition();
+            });
+            dom.addEventListener('touchstart', e => { if (e.touches.length === 1) { isDragging = true; prevMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY }; } });
+            window.addEventListener('touchend', () => { isDragging = false; });
+            window.addEventListener('touchmove', e => {
+                if (!isDragging || e.touches.length !== 1) return;
+                cameraAngle.theta -= (e.touches[0].clientX - prevMouse.x) * 0.01;
+                cameraAngle.phi = Math.max(0.25, Math.min(1.35, cameraAngle.phi - (e.touches[0].clientY - prevMouse.y) * 0.01));
+                prevMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                updateCameraPosition();
+            });
+            window.addEventListener('resize', () => {
+                if (!container) return;
+                camera.aspect = container.clientWidth / container.clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(container.clientWidth, container.clientHeight);
+            });
+
+            loadQuestion(0);
+            animate3D();
+        }
+
+        function updateCameraPosition() {
+            if (!camera) return;
+            camera.position.x = cameraAngle.radius * Math.sin(cameraAngle.phi) * Math.sin(cameraAngle.theta);
+            camera.position.y = cameraAngle.radius * Math.cos(cameraAngle.phi);
+            camera.position.z = cameraAngle.radius * Math.sin(cameraAngle.phi) * Math.cos(cameraAngle.theta);
+            camera.lookAt(0, 0.3, 0);
+        }
+        function resetCamera() { cameraAngle = { theta: 0.35, phi: 0.82, radius: 18 }; updateCameraPosition(); }
+
+        function update3DObjects(ax, ay, bx, by) {
+            if (!scene) return;
+            const posA = new THREE.Vector3(ax, 0, -ay);
+            const posB = new THREE.Vector3(bx, 0, -by);
+            robotGroup.position.copy(posA);
+            robotTargetPos.copy(posA);
+            isMovingRobot = false;
+            robotGroup.lookAt(posB.x, 0, posB.z);
+            gemMesh.position.set(posB.x, 0.85, posB.z);
+            if (hazardMesh) hazardMesh.visible = false;
+
+            while (gridMarkersGroup.children.length > 0) gridMarkersGroup.remove(gridMarkersGroup.children[0]);
+
+            const ringA = new THREE.Mesh(new THREE.RingGeometry(0.35, 0.55, 24), new THREE.MeshBasicMaterial({ color: 0x0284c7, side: THREE.DoubleSide }));
+            ringA.rotation.x = -Math.PI / 2; ringA.position.set(posA.x, 0.04, posA.z); gridMarkersGroup.add(ringA);
+
+            const ringB = new THREE.Mesh(new THREE.RingGeometry(0.35, 0.55, 24), new THREE.MeshBasicMaterial({ color: 0xdb2777, side: THREE.DoubleSide }));
+            ringB.rotation.x = -Math.PI / 2; ringB.position.set(posB.x, 0.04, posB.z); gridMarkersGroup.add(ringB);
+
+            if (pathLine) scene.remove(pathLine);
+            if (triangleLines) scene.remove(triangleLines);
+
+            pathLine = new THREE.Line(
+                new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(posA.x, 0.12, posA.z), new THREE.Vector3(posB.x, 0.12, posB.z)]),
+                new THREE.LineBasicMaterial({ color: 0xd97706, linewidth: 3 })
+            );
+            scene.add(pathLine);
+
+            if (ax !== bx && ay !== by) {
+                triangleLines = new THREE.Line(
+                    new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(posA.x, 0.1, posA.z), new THREE.Vector3(posB.x, 0.1, posA.z), new THREE.Vector3(posB.x, 0.1, posB.z)]),
+                    new THREE.LineDashedMaterial({ color: 0x7c3aed, dashSize: 0.35, gapSize: 0.2 })
+                );
+                triangleLines.computeLineDistances();
+                scene.add(triangleLines);
+            }
+        }
+
+        let clock = new THREE.Clock();
+        function animate3D() {
+            requestAnimationFrame(animate3D);
+            const elapsed = clock.getElapsedTime();
+            if (gemMesh) { gemMesh.rotation.y = elapsed * 2; gemMesh.position.y = 0.85 + Math.sin(elapsed * 3) * 0.15; }
+            if (robotGroup) {
+                if (isMovingRobot) {
+                    robotGroup.position.lerp(robotTargetPos, 0.08);
+                    robotGroup.position.y = Math.abs(Math.sin(elapsed * 14)) * 0.35;
+                } else {
+                    robotGroup.position.y = Math.abs(Math.sin(elapsed * 3)) * 0.08;
+                }
+            }
+            if (renderer && scene && camera) renderer.render(scene, camera);
+        }
+
+        function toggleHint() {
+            playHintSound();
+            document.getElementById('hint-box').classList.toggle('hidden');
+        }
+
+        function loadQuestion(index) {
+            answered = false;
+            const q = activeQuestions[index];
+            document.getElementById('level-display').textContent = index + 1;
+
+            const diffBadge = document.getElementById('difficulty-badge');
+            const hintWrapper = document.getElementById('hint-wrapper');
+
+            if (studentTier === 'gangsa') {
+                diffBadge.className = 'px-3 py-1 rounded-full border text-xs font-bold bg-amber-100 text-amber-900 border-amber-300';
+                diffBadge.textContent = '🥉 Gangsa (Mudah)';
+                hintWrapper.classList.remove('hidden');
+            } else if (studentTier === 'perak') {
+                diffBadge.className = 'px-3 py-1 rounded-full border text-xs font-bold bg-slate-200 text-slate-800 border-slate-400';
+                diffBadge.textContent = '🥈 Perak (Sederhana)';
+                hintWrapper.classList.remove('hidden');
+            } else {
+                diffBadge.className = 'px-3 py-1 rounded-full border text-xs font-bold bg-yellow-200 text-yellow-950 border-yellow-400';
+                diffBadge.textContent = '🥇 Emas (KBAT)';
+                hintWrapper.classList.add('hidden');
+            }
+
+            document.getElementById('question-badge').textContent = q.standard;
+            document.getElementById('question-title').textContent = q.title;
+            document.getElementById('question-desc').textContent = q.desc;
+            document.getElementById('coord-a').textContent = `(${q.ax}, ${q.ay})`;
+            document.getElementById('coord-b').textContent = `(${q.bx}, ${q.by})`;
+
+            document.getElementById('hint-box').classList.add('hidden');
+            document.getElementById('hint-text').textContent = q.hint;
+
+            document.getElementById('feedback-box').classList.add('hidden');
+            document.getElementById('wrong-action-group').classList.add('hidden');
+
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+
+            // RAWAKKAN (SHUFFLE) SUSUNAN PILIHAN JAWAPAN
+            const shuffledOptions = shuffleArray(q.options);
+
+            shuffledOptions.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn p-3.5 rounded-2xl bg-sky-50 hover:bg-sky-100 border-2 border-sky-200 text-slate-800 font-cartoon font-bold text-sm sm:text-base transition text-center shadow-sm';
+                btn.textContent = opt;
+                btn.onclick = () => checkAnswer(opt, btn);
+                optionsContainer.appendChild(btn);
+            });
+
+            update3DObjects(q.ax, q.ay, q.bx, q.by);
+        }
+
+        function checkAnswer(selected, btnElement) {
+            if (answered) return;
+            answered = true;
+
+            const q = activeQuestions[currentQIndex];
+            const isCorrect = selected === q.correct;
+            const feedbackBox = document.getElementById('feedback-box');
+            const feedbackText = document.getElementById('feedback-text');
+            const feedbackExp = document.getElementById('feedback-explanation');
+
+            if (isCorrect) {
+                comboStreak++;
+                const bonus = comboStreak >= 2 ? 20 : 0;
+                const earned = 100 + bonus;
+                score += earned;
+                correctCount++;
+                if (lives < 3 && comboStreak % 3 === 0) lives++; // Recharge 1 battery every 3 streak!
+                updateGameHUD();
+
+                btnElement.classList.remove('bg-sky-50', 'border-sky-200');
+                btnElement.classList.add('bg-emerald-200', 'border-emerald-500', 'text-emerald-900');
+
+                feedbackBox.classList.add('hidden');
+                document.getElementById('wrong-action-group').classList.add('hidden');
+                if (hazardMesh) hazardMesh.visible = false;
+
+                playMoveSound();
+                robotTargetPos.set(q.bx, 0, -q.by);
+                isMovingRobot = true;
+
+                setTimeout(() => {
+                    playCongratsSound();
+                    document.getElementById('modal-points-badge').textContent = bonus > 0
+                        ? `+${earned} Markah (Termasuk Bonus Kombo 🔥)!`
+                        : `+100 Markah!`;
+                    document.getElementById('modal-explanation').textContent = q.explanation;
+                    document.getElementById('congrats-modal').classList.remove('hidden');
+                }, 650);
+            } else {
+                playWrongSound();
+                comboStreak = 0;
+                if (lives > 0) lives--;
+                updateGameHUD();
+
+                // Shake panel & show 3D hazard warning ring
+                const panel = document.getElementById('question-panel');
+                panel.classList.remove('animate-shake');
+                void panel.offsetWidth;
+                panel.classList.add('animate-shake');
+
+                if (hazardMesh && robotGroup) {
+                    hazardMesh.position.set(robotGroup.position.x, 0.05, robotGroup.position.z);
+                    hazardMesh.visible = true;
+                }
+
+                btnElement.classList.remove('bg-sky-50', 'hover:bg-sky-100', 'border-sky-200');
+                btnElement.classList.add('bg-rose-200', 'border-rose-500', 'text-rose-900', 'opacity-75');
+                btnElement.dataset.wrong = "true";
+
+                feedbackBox.classList.remove('hidden');
+                feedbackBox.className = 'rounded-2xl p-4 text-sm bg-rose-50 border-2 border-rose-200 text-rose-800';
+                feedbackText.textContent = `⚡ Awas Perangkap Tenaga! Jawapan "${selected}" belum tepat.`;
+                feedbackExp.innerHTML = `Tekan <strong>🔄 Cuba Lagi</strong> untuk membetulkan pengiraan anda atau tekan <strong>Seterusnya ➔</strong> untuk meneruskan misi.`;
+
+                const actionGroup = document.getElementById('wrong-action-group');
+                actionGroup.classList.remove('hidden');
+                document.getElementById('next-btn').textContent = currentQIndex < activeQuestions.length - 1 ? "Seterusnya ➔" : "Tamat & Hantar 🏆";
+            }
+        }
+
+        function retryQuestion() {
+            answered = false;
+            document.getElementById('feedback-box').classList.add('hidden');
+            document.getElementById('wrong-action-group').classList.add('hidden');
+            if (hazardMesh) hazardMesh.visible = false;
+
+            document.querySelectorAll('.option-btn').forEach(btn => {
+                if (btn.dataset.wrong === "true") {
+                    btn.disabled = true;
+                    btn.classList.add('cursor-not-allowed', 'line-through');
+                }
+            });
+        }
+
+        function closeCongratsModal() {
+            document.getElementById('congrats-modal').classList.add('hidden');
+            nextQuestion();
+        }
+
+        function nextQuestion() {
+            if (currentQIndex < activeQuestions.length - 1) {
+                currentQIndex++;
+                loadQuestion(currentQIndex);
+            } else {
+                playCongratsSound();
+                submitScoreToGoogleSheet();
+
+                const tierLabel = studentTier.charAt(0).toUpperCase() + studentTier.slice(1);
+                const container = document.getElementById('options-container');
+                document.getElementById('hint-wrapper').classList.add('hidden');
+                document.getElementById('wrong-action-group').classList.add('hidden');
+                document.getElementById('question-title').textContent = `🏆 Tahniah! Misi Tahap ${tierLabel} Selesai!`;
+                document.getElementById('question-desc').textContent = `Anda berjaya mengumpul ${correctCount} daripada ${activeQuestions.length} Permata pada Tahap ${tierLabel}. Skor akhir anda (termasuk bonus kombo) ialah ${score} markah!`;
+                container.innerHTML = `
+                    <button onclick="playClick(); start3DGame()" class="py-3.5 rounded-2xl btn-pastel-amber font-cartoon font-bold text-sm">
+                        🔄 Ulang Tahap ${tierLabel}
+                    </button>
+                    <button onclick="playClick(); logoutStudent()" class="py-3.5 rounded-2xl btn-pastel-pink font-cartoon font-bold text-sm">
+                        🚪 Tukar Murid / Tahap
+                    </button>
+                `;
+                document.getElementById('feedback-box').classList.add('hidden');
+            }
+        }
+
+        // ==========================================
+        // 7. GOOGLE SHEET, LOG OUT & TETAPAN GURU
+        // ==========================================
+        function logoutStudent() {
+            const ok = confirm(`Log keluar profil "${studentName}" dan kembali ke skrin pilihan tahap?`);
+            if (!ok) return;
+
+            studentName = '';
+            studentClass = '';
+            studentTier = '';
+            localStorage.removeItem('k3d_student_name');
+            localStorage.removeItem('k3d_student_class');
+            localStorage.removeItem('k3d_student_tier');
+
+            document.getElementById('login-name').value = '';
+            document.getElementById('login-class').value = '';
+            ['gangsa', 'perak', 'emas'].forEach(t => {
+                document.getElementById(`card-tier-${t}`).classList.remove('ring-4', 'ring-purple-500', 'scale-[1.02]');
+            });
+
+            document.getElementById('student-topbar').classList.add('hidden');
+            showStage('stage-login', 1);
+        }
+
+        function openSheetModal() {
+            playClick();
+            document.getElementById('input-sheet-url').value = teacherSheetUrl;
+            document.getElementById('input-video-url').value = teacherVideoUrl;
+            document.getElementById('sheet-modal').classList.remove('hidden');
+        }
+        function closeSheetModal() { document.getElementById('sheet-modal').classList.add('hidden'); }
+
+        function saveTeacherSettings() {
+            playClick();
+            const sUrl = document.getElementById('input-sheet-url').value.trim();
+            const vUrl = document.getElementById('input-video-url').value.trim();
+            teacherSheetUrl = sUrl || DEFAULT_SHEET_URL;
+            teacherVideoUrl = vUrl;
+            localStorage.setItem('k3d_sheet_url', teacherSheetUrl);
+            localStorage.setItem('k3d_video_url', teacherVideoUrl);
+            closeSheetModal();
+            if (studentTier === 'gangsa') loadGangsaVideo();
+        }
+
+        function submitScoreToGoogleSheet() {
+            const tierLabel = studentTier.charAt(0).toUpperCase() + studentTier.slice(1);
+            const payload = {
+                tarikh: new Date().toLocaleString('ms-MY'),
+                nama: studentName || 'Murid Tetamu',
+                kelas: studentClass || '-',
+                tahap: tierLabel,
+                markah: score,
+                soalanBetul: correctCount,
+                jumlahSoalan: activeQuestions.length
+            };
+
+            localRecords.push(payload);
+            localStorage.setItem('k3d_records', JSON.stringify(localRecords));
+
+            const feedbackBox = document.getElementById('feedback-box');
+            const feedbackText = document.getElementById('feedback-text');
+            const feedbackExp = document.getElementById('feedback-explanation');
+
+            if (teacherSheetUrl) {
+                fetch(teacherSheetUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                }).then(() => {
+                    feedbackBox.classList.remove('hidden');
+                    feedbackBox.className = 'rounded-2xl p-4 text-sm bg-emerald-50 border-2 border-emerald-300 text-emerald-800';
+                    feedbackText.textContent = "✅ Markah Berjaya Dihantar ke Google Sheet Guru!";
+                    feedbackExp.textContent = `Nama: ${payload.nama} | Kelas: ${payload.kelas} | Tahap: ${payload.tahap} | Markah: ${payload.markah} (${payload.soalanBetul}/${payload.jumlahSoalan})`;
+                }).catch(() => {
+                    feedbackBox.classList.remove('hidden');
+                    feedbackBox.className = 'rounded-2xl p-4 text-sm bg-amber-50 border-2 border-amber-300 text-amber-800';
+                    feedbackText.textContent = "⚠️ Rekod disimpan secara tempatan (Semak sambungan internet).";
+                });
+            }
+        }
+
+        function exportLocalCSV() {
+            if (localRecords.length === 0) { alert("Belum ada rekod markah murid lagi."); return; }
+            let csv = "Tarikh,Nama Murid,Kelas,Tahap,Markah,Soalan Betul\n";
+            localRecords.forEach(r => {
+                csv += `"${r.tarikh}","${r.nama}","${r.kelas}","${r.tahap || '-'}",${r.markah},"${r.soalanBetul}/${r.jumlahSoalan}"\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = "Rekod_Markah_Terbeza_RoboCartes.csv";
+            a.click();
+        }
+
+        // Auto-resume if student already logged in on this browser
+        if (studentName && studentClass && studentTier) {
+            setupSessionForTier();
+        }
+    </script>
+</body>
+</html>

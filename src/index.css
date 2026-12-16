@@ -1,0 +1,96 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: 'Fredoka', sans-serif;
+  }
+
+  .font-coord {
+    font-family: 'JetBrains Mono', monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* 3D Flashcard Flip */
+.perspective-1000 {
+  perspective: 1000px;
+}
+.transform-style-3d {
+  transform-style: preserve-3d;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.backface-hidden {
+  backface-visibility: hidden;
+}
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
+.is-flipped {
+  transform: rotateY(180deg);
+}
+
+/* Tactile 3D Arcade Buttons */
+.btn-arcade-sky {
+  background-color: #7dd3fc;
+  color: #0c4a6e;
+  box-shadow: 0 4px 0 #0284c7;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+.btn-arcade-sky:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #0284c7;
+}
+
+.btn-arcade-mint {
+  background-color: #6ee7b7;
+  color: #064e3b;
+  box-shadow: 0 4px 0 #059669;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+.btn-arcade-mint:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #059669;
+}
+
+.btn-arcade-amber {
+  background-color: #fcd34d;
+  color: #78350f;
+  box-shadow: 0 4px 0 #d97706;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+.btn-arcade-amber:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #d97706;
+}
+
+.btn-arcade-rose {
+  background-color: #fda4af;
+  color: #881337;
+  box-shadow: 0 4px 0 #e11d48;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+.btn-arcade-rose:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #e11d48;
+}
+
+@keyframes popIn {
+  0% { transform: scale(0.92); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.animate-pop {
+  animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+.animate-shake {
+  animation: shake 0.28s ease-in-out;
+}
